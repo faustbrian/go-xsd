@@ -420,7 +420,7 @@ func validateXMLFragment(content string) error {
 	for {
 		token, err := decoder.Token()
 		if err != nil {
-			if err == io.EOF {
+			if err == io.EOF { //nolint:errorlint // xml.Decoder over an in-memory strings.Reader returns io.EOF unwrapped at end of input.
 				return nil
 			}
 			return err

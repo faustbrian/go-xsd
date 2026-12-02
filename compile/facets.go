@@ -99,6 +99,8 @@ func (s *compileState) restrictionConstraintFacetsValidContext(
 			if !constraintNumericFacetValid(shape.primitive, lexical, facet) {
 				return false
 			}
+		case xsd.FacetPattern, xsd.FacetWhiteSpace:
+			// Other values need no handling here.
 		}
 	}
 	if len(enumerations) == 0 {
@@ -162,6 +164,10 @@ func constraintNumericFacetValid(primitive string, lexical string, facet xsd.Fac
 				return false
 			}
 			return value.FractionDigits() <= bound
+		case xsd.FacetLength, xsd.FacetMinLength, xsd.FacetMaxLength, xsd.FacetPattern, xsd.FacetEnumeration,
+			xsd.FacetWhiteSpace, xsd.FacetMaxInclusive, xsd.FacetMaxExclusive, xsd.FacetMinInclusive,
+			xsd.FacetMinExclusive:
+			// Other values need no handling here.
 		}
 		boundary, parseErr := datatype.ParseDecimal(facet.Value)
 		if parseErr != nil {
@@ -211,6 +217,9 @@ func constraintComparisonValid(comparison int, kind xsd.FacetKind) bool {
 		return comparison <= 0
 	case xsd.FacetMaxExclusive:
 		return comparison < 0
+	case xsd.FacetLength, xsd.FacetMinLength, xsd.FacetMaxLength, xsd.FacetPattern, xsd.FacetEnumeration,
+		xsd.FacetWhiteSpace, xsd.FacetTotalDigits, xsd.FacetFractionDigits:
+		fallthrough
 	default:
 		return false
 	}
@@ -459,6 +468,8 @@ func (s *compileState) inlineConstraintValuesEqualContext(
 				)
 			case oneConstraintValid:
 				return false
+			case noConstraintsValid:
+				// Other values need no handling here.
 			}
 		}
 		for _, member := range typeDefinition.InlineMembers {
@@ -489,6 +500,8 @@ func (s *compileState) inlineConstraintValuesEqualContext(
 				)
 			case oneConstraintValid:
 				return false
+			case noConstraintsValid:
+				// Other values need no handling here.
 			}
 		}
 	}
@@ -571,6 +584,10 @@ func (s *compileState) validateRestrictionFacets(typeDefinition xsd.SimpleType) 
 			switch facet.Kind {
 			case xsd.FacetPattern, xsd.FacetEnumeration:
 				return fmt.Errorf("%w: facet %s cannot be fixed", ErrInvalidComponent, facet.Kind)
+			case xsd.FacetLength, xsd.FacetMinLength, xsd.FacetMaxLength, xsd.FacetWhiteSpace, xsd.FacetMaxInclusive,
+				xsd.FacetMaxExclusive, xsd.FacetMinInclusive, xsd.FacetMinExclusive, xsd.FacetTotalDigits,
+				xsd.FacetFractionDigits:
+				// Other values need no handling here.
 			}
 		}
 		switch facet.Kind {
@@ -604,7 +621,7 @@ func (s *compileState) validateRestrictionFacets(typeDefinition xsd.SimpleType) 
 				if canceled := s.contextError(); canceled != nil {
 					return canceled
 				}
-				return fmt.Errorf("%w: invalid pattern facet: %v", ErrInvalidComponent, err)
+				return fmt.Errorf("%w: invalid pattern facet: %v", ErrInvalidComponent, err) //nolint:errorlint // only the sentinel joins the error chain; the detail is text, so errors.Is behavior stays as released.
 			}
 		case xsd.FacetEnumeration, xsd.FacetMinInclusive, xsd.FacetMinExclusive,
 			xsd.FacetMaxInclusive, xsd.FacetMaxExclusive:
@@ -686,6 +703,9 @@ func (s *compileState) validateOrderedFacetRestriction(
 			minimum = facet
 		case xsd.FacetMaxInclusive, xsd.FacetMaxExclusive:
 			maximum = facet
+		case xsd.FacetLength, xsd.FacetMinLength, xsd.FacetMaxLength, xsd.FacetPattern, xsd.FacetEnumeration,
+			xsd.FacetWhiteSpace, xsd.FacetTotalDigits, xsd.FacetFractionDigits:
+			fallthrough
 		default:
 			ordered = false
 		}
@@ -855,11 +875,19 @@ func (s *compileState) definitionBound(
 			switch facet.Kind {
 			case xsd.FacetMinInclusive, xsd.FacetMinExclusive:
 				return facet, true
+			case xsd.FacetLength, xsd.FacetMinLength, xsd.FacetMaxLength, xsd.FacetPattern, xsd.FacetEnumeration,
+				xsd.FacetWhiteSpace, xsd.FacetMaxInclusive, xsd.FacetMaxExclusive, xsd.FacetTotalDigits,
+				xsd.FacetFractionDigits:
+				// Other values need no handling here.
 			}
 		} else {
 			switch facet.Kind {
 			case xsd.FacetMaxInclusive, xsd.FacetMaxExclusive:
 				return facet, true
+			case xsd.FacetLength, xsd.FacetMinLength, xsd.FacetMaxLength, xsd.FacetPattern, xsd.FacetEnumeration,
+				xsd.FacetWhiteSpace, xsd.FacetMinInclusive, xsd.FacetMinExclusive, xsd.FacetTotalDigits,
+				xsd.FacetFractionDigits:
+				// Other values need no handling here.
 			}
 		}
 	}
@@ -900,6 +928,9 @@ func (s *compileState) validateFacetRestriction(
 					if comparison > 0 {
 						invalid = true
 					}
+				case xsd.FacetPattern, xsd.FacetEnumeration, xsd.FacetWhiteSpace, xsd.FacetMaxInclusive,
+					xsd.FacetMaxExclusive, xsd.FacetMinInclusive, xsd.FacetMinExclusive:
+					// Other values need no handling here.
 				}
 				if invalid {
 					return fmt.Errorf("%w: facet %s does not restrict its base facet", ErrInvalidComponent, kind)
@@ -1091,11 +1122,18 @@ func facetApplicable(shape simpleShape, kind xsd.FacetKind) bool {
 		case xsd.FacetLength, xsd.FacetMinLength, xsd.FacetMaxLength,
 			xsd.FacetPattern, xsd.FacetEnumeration, xsd.FacetWhiteSpace:
 			return true
+		case xsd.FacetMaxInclusive, xsd.FacetMaxExclusive, xsd.FacetMinInclusive, xsd.FacetMinExclusive,
+			xsd.FacetTotalDigits, xsd.FacetFractionDigits:
+			// Other values need no handling here.
 		}
 	case unionShape:
 		switch kind {
 		case xsd.FacetPattern, xsd.FacetEnumeration:
 			return true
+		case xsd.FacetLength, xsd.FacetMinLength, xsd.FacetMaxLength, xsd.FacetWhiteSpace, xsd.FacetMaxInclusive,
+			xsd.FacetMaxExclusive, xsd.FacetMinInclusive, xsd.FacetMinExclusive, xsd.FacetTotalDigits,
+			xsd.FacetFractionDigits:
+			// Other values need no handling here.
 		}
 	case atomicShape:
 		switch kind {
@@ -1239,6 +1277,8 @@ func (s *compileState) definitionWhitespace(typeDefinition xsd.SimpleType, depth
 		return base, fixed
 	case xsd.SimpleList:
 		return "collapse", true
+	case xsd.SimpleUnion:
+		fallthrough
 	default:
 		return "", false
 	}

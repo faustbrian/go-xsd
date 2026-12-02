@@ -31,7 +31,7 @@ func TestParseErrorDefaultsPreserveTrustedInspection(t *testing.T) {
 		withSystemID.Error() != "xsd: parse failed" ||
 		!errors.Is(withSystemID, cause) || !errors.As(withSystemID, &inspected) || inspected != withSystemID ||
 		inspected.Location.SystemID != "schema.xsd" || inspected.Location.Line != 4 || inspected.Location.Column != 5 ||
-		inspected.Err != cause || errors.Unwrap(withSystemID) != cause {
+		inspected.Err != cause || errors.Unwrap(withSystemID) != cause { //nolint:errorlint // the test asserts the exact error value is returned unchanged.
 		t.Fatalf("ParseError values = %q, %q", withoutSystemID, withSystemID)
 	}
 }
@@ -73,7 +73,7 @@ func TestParseErrorDefaultSurfacesDoNotEvaluateCause(t *testing.T) {
 				}
 			}
 			var inspected *parseErrorPrivacyCause
-			if !errors.Is(&parsed, cause) || !errors.As(&parsed, &inspected) || inspected != cause || parsed.Err != cause || parsed.Location.SystemID != "synthetic-system-id" {
+			if !errors.Is(&parsed, cause) || !errors.As(&parsed, &inspected) || inspected != cause || parsed.Err != cause || parsed.Location.SystemID != "synthetic-system-id" { //nolint:errorlint // the test asserts the exact error value is returned unchanged.
 				t.Error("explicit trusted inspection changed")
 			}
 			if cause.calls != 0 {

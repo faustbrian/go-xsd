@@ -97,7 +97,7 @@ func differentialTree(source []byte) (validate.Node, error) {
 	for {
 		token, err := decoder.Token()
 		if err != nil {
-			if err == io.EOF {
+			if err == io.EOF { //nolint:errorlint // xml.Decoder over an in-memory bytes.Reader returns io.EOF unwrapped at end of input.
 				return root, nil
 			}
 			return validate.Node{}, err
@@ -137,7 +137,7 @@ func differentialTree(source []byte) (validate.Node, error) {
 				stack[len(stack)-1].Text += string(value)
 			}
 		case xml.EndElement:
-			stack = stack[:len(stack)-1]
+			stack = stack[:len(stack)-1] //nolint:nilaway // xml.Decoder reports an EndElement only after its StartElement, which pushed onto stack.
 		}
 	}
 }

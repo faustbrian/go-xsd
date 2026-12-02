@@ -34,7 +34,7 @@ func TestRepresentativeSchemaParsesBeforeParallelCampaigns(t *testing.T) {
 	if owner.chargeBytes(2) || !errors.Is(owner.err, ErrLimitExceeded) {
 		t.Fatal("model allowance did not establish an admission refusal")
 	}
-	if token, err := owner.token(decoder); token != nil || err != owner.err || decoder.InputOffset() != 0 {
+	if token, err := owner.token(decoder); token != nil || err != owner.err || decoder.InputOffset() != 0 { //nolint:errorlint // the test asserts the exact error value is returned unchanged.
 		t.Fatal("sticky parser owner did not preserve refusal before consuming input")
 	}
 

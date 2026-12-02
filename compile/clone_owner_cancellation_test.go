@@ -49,7 +49,7 @@ func TestCloneOwnersHonorCancellationWithoutChangingContextFreeCopies(t *testing
 	attributeName := xsd.QName{Namespace: "urn:ordinary", Local: "label"}
 	element := state.elements[elementName]
 	attribute := state.attributes[attributeName]
-	document := *state.instances[instanceKey{uri: rootURI, namespace: "urn:ordinary"}]
+	document := *state.instances[instanceKey{uri: rootURI, namespace: "urn:ordinary"}] //nolint:nilaway // the compile above recorded this instance.
 	namespaces := element.ValueNamespaces
 	annotation := element.Annotation
 	if annotation == nil || len(annotation.Documentation) != 1 || len(annotation.AppInformation) != 1 ||

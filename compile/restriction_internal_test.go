@@ -361,10 +361,10 @@ func TestWildcardSetOperationsAndOverlap(t *testing.T) {
 	strictAny := &xsd.Wildcard{Namespaces: []string{"##any"}, ProcessContents: xsd.ProcessStrict}
 	laxA := &xsd.Wildcard{Namespaces: []string{"urn:a"}, ProcessContents: xsd.ProcessLax}
 	skipAB := &xsd.Wildcard{Namespaces: []string{"urn:a", "urn:b"}, ProcessContents: xsd.ProcessSkip}
-	if got := intersectWildcards(strictAny, laxA); got.ProcessContents != xsd.ProcessLax || len(got.Namespaces) != 1 {
+	if got := intersectWildcards(strictAny, laxA); got.ProcessContents != xsd.ProcessLax || len(got.Namespaces) != 1 { //nolint:nilaway // without an owner these helpers never return a nil wildcard for non-nil inputs.
 		t.Fatalf("intersectWildcards(any, a) = %#v", got)
 	}
-	if got := intersectWildcards(laxA, strictAny); got.ProcessContents != xsd.ProcessLax || len(got.Namespaces) != 1 {
+	if got := intersectWildcards(laxA, strictAny); got.ProcessContents != xsd.ProcessLax || len(got.Namespaces) != 1 { //nolint:nilaway // without an owner these helpers never return a nil wildcard for non-nil inputs.
 		t.Fatalf("intersectWildcards(a, any) = %#v", got)
 	}
 	if got := intersectWildcards(laxA, &xsd.Wildcard{Namespaces: []string{"urn:b"}}); got != nil {
@@ -373,10 +373,10 @@ func TestWildcardSetOperationsAndOverlap(t *testing.T) {
 	if got := intersectWildcards(skipAB, laxA); len(got.Namespaces) != 1 || got.ProcessContents != xsd.ProcessLax {
 		t.Fatalf("intersection = %#v", got)
 	}
-	if got := unionWildcards(strictAny, laxA); !wildcardHas(got, "##any") || got.ProcessContents != xsd.ProcessLax {
+	if got := unionWildcards(strictAny, laxA); !wildcardHas(got, "##any") || got.ProcessContents != xsd.ProcessLax { //nolint:nilaway // without an owner these helpers never return a nil wildcard for non-nil inputs.
 		t.Fatalf("union(any, a) = %#v", got)
 	}
-	if got := unionWildcards(laxA, strictAny); !wildcardHas(got, "##any") || got.ProcessContents != xsd.ProcessLax {
+	if got := unionWildcards(laxA, strictAny); !wildcardHas(got, "##any") || got.ProcessContents != xsd.ProcessLax { //nolint:nilaway // without an owner these helpers never return a nil wildcard for non-nil inputs.
 		t.Fatalf("union(a, any) = %#v", got)
 	}
 	if processContentsRank(xsd.ProcessStrict) != 3 || processContentsRank(xsd.ProcessLax) != 2 ||

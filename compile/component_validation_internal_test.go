@@ -157,7 +157,7 @@ func TestFacetRestrictionHelperBoundaries(t *testing.T) {
 	}}
 	definition := xsd.SimpleType{Variety: xsd.SimpleRestriction, Base: broken}
 	one, _ := datatype.ParseInteger("1")
-	if err := state.validateFacetRestriction(definition, map[xsd.FacetKind]datatype.Integer{xsd.FacetLength: one}); err != nil {
+	if err := state.validateFacetRestriction(definition, map[xsd.FacetKind]datatype.Integer{xsd.FacetLength: one}); err != nil { //nolint:exhaustive // the test supplies only the facet under test.
 		t.Fatalf("validateFacetRestriction(invalid ancestor) error = %v", err)
 	}
 	if _, ok := state.restrictionAncestorFacet(definition, xsd.FacetLength, defaultMaxDepth+1); ok {
@@ -332,7 +332,7 @@ func TestFacetHelperBoundaryDecisions(t *testing.T) {
 		{Namespace: "urn:z", Local: "a"}: 1,
 		{Namespace: "urn:a", Local: "z"}: 2,
 	})
-	if names[0].Namespace != "urn:a" {
+	if names[0].Namespace != "urn:a" { //nolint:nilaway // two names were sorted above.
 		t.Fatalf("sortedComponentNames() = %#v", names)
 	}
 }

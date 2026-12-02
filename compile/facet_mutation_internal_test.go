@@ -435,7 +435,7 @@ func TestIntegerFacetRestrictionDirections(t *testing.T) {
 		}}
 		err := state.validateFacetRestriction(
 			xsd.SimpleType{Variety: xsd.SimpleRestriction, Base: baseName},
-			map[xsd.FacetKind]datatype.Integer{test.kind: mustFacetInteger(t, test.derived)},
+			map[xsd.FacetKind]datatype.Integer{test.kind: mustFacetInteger(t, test.derived)}, //nolint:exhaustive // the test supplies only the facet under test.
 		)
 		if test.wantReject && (err == nil || !strings.Contains(err.Error(), "does not restrict")) {
 			t.Fatalf("%s: validateFacetRestriction() error = %v", test.name, err)

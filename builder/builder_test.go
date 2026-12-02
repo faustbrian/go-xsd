@@ -208,7 +208,7 @@ func TestBuilderDeepCopiesNestedAnonymousTypes(t *testing.T) {
 		simpleElement.InlineSimpleType.Facets[0].Annotation.Documentation[0].Content != "original" ||
 		simpleElement.IdentityConstraints[0].Annotation.Documentation[0].Content != "original" ||
 		simpleElement.IdentityConstraints[0].SelectorAnnotation.Documentation[0].Content != "original" ||
-		simpleElement.IdentityConstraints[0].FieldAnnotations[0].Documentation[0].Content != "original" ||
+		simpleElement.IdentityConstraints[0].FieldAnnotations[0].Documentation[0].Content != "original" || //nolint:nilaway // Build copies every annotation of the source document, which sets this one.
 		document.ComplexTypes[0].Content.Annotation.Documentation[0].Content != "original" ||
 		particles[1].Element.InlineComplexType.Annotation.Documentation[0].Content != "original" ||
 		particles[1].Element.InlineComplexType.Attributes[0].Annotation.Documentation[0].Content != "original" ||

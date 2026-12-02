@@ -32,7 +32,7 @@ func TestMemoryConstructorAdmission(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	resources["urn:a"][0] = 'x'
+	resources["urn:a"][0] = 'x' //nolint:nilaway // the literal above sets this key to a non-empty value.
 	first, err := r.Resolve(context.Background(), resolve.Request{URI: "urn:a"})
 	if err != nil || string(first.Content) != "ab" {
 		t.Fatal("constructor retained caller storage")

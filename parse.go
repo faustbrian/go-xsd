@@ -2379,6 +2379,8 @@ func (p *schemaParser) parseSchemaReference(
 		if reference.Location == "" {
 			return SchemaReference{}, fmt.Errorf("xsd: %s requires schemaLocation", kind)
 		}
+	case ReferenceImport:
+		// Other values need no handling here.
 	}
 
 	if reference.Location != "" {
@@ -2575,7 +2577,7 @@ func (p *schemaParser) documentationText(markup string) (string, error) {
 	for {
 		token, err := p.token(decoder)
 		if err != nil {
-			if err == io.EOF {
+			if err == io.EOF { //nolint:errorlint // xml.Decoder over an in-memory strings.Reader returns io.EOF unwrapped at end of input.
 				return p.retain(strings.TrimSpace(content.String())), p.err
 			}
 			return "", err

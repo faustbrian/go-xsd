@@ -379,10 +379,10 @@ func TestCompilerCoversNormalizationBranches(t *testing.T) {
 	if got := normalizeInlineSimpleType(xsd.SimpleType{InlineBase: &xsd.SimpleType{}, InlineItem: &xsd.SimpleType{}, InlineMembers: []xsd.SimpleType{{}}, Base: name, ItemType: name, MemberTypes: []xsd.QName{name}}, "urn:target", true); got.Base.Namespace != "urn:target" || got.ItemType.Namespace != "urn:target" || got.MemberTypes[0].Namespace != "urn:target" {
 		t.Fatalf("normalizeInlineSimpleType(chameleon) = %#v", got)
 	}
-	if got := normalizeAttributeUses([]xsd.AttributeUse{{Form: xsd.FormQualified, InlineSimpleType: &xsd.SimpleType{}}}, xsd.FormUnqualified, "urn:target", false); got[0].Namespace != "urn:target" {
+	if got := normalizeAttributeUses([]xsd.AttributeUse{{Form: xsd.FormQualified, InlineSimpleType: &xsd.SimpleType{}}}, xsd.FormUnqualified, "urn:target", false); got[0].Namespace != "urn:target" { //nolint:nilaway // one attribute use in gives one normalized use out.
 		t.Fatalf("normalizeAttributeUses(qualified) = %#v", got)
 	}
-	if got := normalizeAttributeUses([]xsd.AttributeUse{{InlineSimpleType: &xsd.SimpleType{}}}, xsd.FormQualified, "urn:target", false); got[0].InlineSimpleType == nil {
+	if got := normalizeAttributeUses([]xsd.AttributeUse{{InlineSimpleType: &xsd.SimpleType{}}}, xsd.FormQualified, "urn:target", false); got[0].InlineSimpleType == nil { //nolint:nilaway // one attribute use in gives one normalized use out.
 		t.Fatal("normalizeAttributeUses(inline simple) dropped type")
 	}
 	if group.Particles[0].GroupRef != name {

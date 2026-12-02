@@ -34,7 +34,7 @@ func TestChainCancellationStopsFallbackAndAllowsReuse(t *testing.T) {
 	cancelChild = true
 	fallbackCalls = 0
 	resource, err = chain.Resolve(ctx, request)
-	if err != context.Canceled || !reflect.DeepEqual(resource, resolve.Resource{}) || fallbackCalls != 0 {
+	if err != context.Canceled || !reflect.DeepEqual(resource, resolve.Resource{}) || fallbackCalls != 0 { //nolint:errorlint // the test asserts the exact error value is returned unchanged.
 		t.Fatalf("canceled fallback = %v, %v, calls %d; want zero resource, cancellation, zero calls", resource, err, fallbackCalls)
 	}
 	cancelChild = false

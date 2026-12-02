@@ -5,6 +5,11 @@ published major; main follows the v2 module.
 
 ## Unreleased
 
+### Changed
+
+- Make enum switches list every value for the golib lint floor;
+  behavior is unchanged.
+
 ### Fixed
 
 - Copy restriction-facet namespace maps and annotation content when adding a

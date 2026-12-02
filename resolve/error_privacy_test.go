@@ -31,7 +31,7 @@ func TestResolverPrivacyPreservesFallbackAndClassification(t *testing.T) {
 		fallbackCalls := 0
 		resolver := resolve.Chain(privateResolver{err: cause}, privateResolver{resource: resolve.Resource{URI: request.URI, Content: []byte("ordinary")}, calls: &fallbackCalls})
 		resource, err := resolver.Resolve(context.Background(), request)
-		if cause == resolve.ErrNotFound {
+		if cause == resolve.ErrNotFound { //nolint:errorlint // the test asserts the exact error value is returned unchanged.
 			if err != nil || string(resource.Content) != "ordinary" || fallbackCalls != 1 {
 				t.Fatal("not-found fallback changed")
 			}
@@ -66,7 +66,7 @@ func TestResolverPrivacyPreservesFallbackAndClassification(t *testing.T) {
 	cancel()
 	for _, resolver := range []resolve.Resolver{resolve.Deny(), resolve.Chain(privateResolver{resource: resolve.Resource{URI: request.URI}}), catalog} {
 		resource, err := resolver.Resolve(ctx, request)
-		if err != context.Canceled || !reflect.DeepEqual(resource, resolve.Resource{}) {
+		if err != context.Canceled || !reflect.DeepEqual(resource, resolve.Resource{}) { //nolint:errorlint // the test asserts the exact error value is returned unchanged.
 			t.Fatal("standard canceled resolver cause changed")
 		}
 	}

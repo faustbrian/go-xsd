@@ -80,7 +80,7 @@ func TestParseOwnerTokenPreservesAdmissionFailure(t *testing.T) {
 	decoder, _ := decoderAtStart(t, source)
 	before := decoder.InputOffset()
 	token, err := owner.token(decoder)
-	if token != nil || err != owner.err || !errors.Is(err, ErrLimitExceeded) || decoder.InputOffset() != before {
+	if token != nil || err != owner.err || !errors.Is(err, ErrLimitExceeded) || decoder.InputOffset() != before { //nolint:errorlint // the test asserts the exact error value is returned unchanged.
 		t.Fatal("sticky admission refusal lost its cause or consumed another token")
 	}
 }

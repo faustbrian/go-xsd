@@ -740,7 +740,7 @@ func (c *Compiler) Compile(ctx context.Context, root Source) (set *Set, err erro
 		return nil, err
 	}
 	if int64(len(root.Content)) > c.limits.MaxBytes {
-		return nil, fmt.Errorf("%w: schema bytes exceed %d", ErrLimitExceeded, c.limits.MaxBytes)
+		return nil, fmt.Errorf("%w: schema bytes exceed %d", ErrLimitExceeded, c.limits.MaxBytes) //nolint:nilaway // New returns a non-nil *Compiler with a nil error, and builder ignores the error only for zero Options, which validateLimits accepts.
 	}
 	state = compileState{
 		ctx:               ctx,
@@ -1288,7 +1288,7 @@ func (s *compileState) expandAnonymousComplexType(typeDefinition *xsd.ComplexTyp
 			}
 			typeDefinition.SimpleBase = typeDefinition.Base
 			if err := s.compileSimpleContentValueType(typeDefinition, nil); err != nil {
-				return fmt.Errorf("%w: anonymous complex type: %s", ErrInvalidComponent, err)
+				return fmt.Errorf("%w: anonymous complex type: %s", ErrInvalidComponent, err) //nolint:errorlint // only the sentinel joins the error chain; the detail is text, so errors.Is behavior stays as released.
 			}
 			return nil
 		}
@@ -1310,7 +1310,7 @@ func (s *compileState) expandAnonymousComplexType(typeDefinition *xsd.ComplexTyp
 	}
 	if typeDefinition.Derivation == xsd.DerivationRestriction {
 		if err := s.validateComplexRestriction(*typeDefinition, base); err != nil {
-			return fmt.Errorf("%w: anonymous complex type: %s", ErrInvalidComponent, err)
+			return fmt.Errorf("%w: anonymous complex type: %s", ErrInvalidComponent, err) //nolint:errorlint // only the sentinel joins the error chain; the detail is text, so errors.Is behavior stays as released.
 		}
 		typeDefinition.Attributes = restrictedAttributes(
 			base.Attributes,
@@ -2093,7 +2093,7 @@ func intersectWildcards(left, right *xsd.Wildcard, owner ...*compileState) *xsd.
 		rightNamespaces[namespace] = struct{}{}
 	}
 	namespaces := make([]string, 0)
-	for _, namespace := range left.Namespaces {
+	for _, namespace := range left.Namespaces { //nolint:nilaway // a nil wildcard here comes only from cloneWildcard or intersectWildcards after a sticky owner error, which compileOwnerError above returns on first.
 		if err := compileOwnerError(owner); err != nil {
 			return nil
 		}
@@ -2155,7 +2155,7 @@ func wildcardHas(wildcard *xsd.Wildcard, namespace string, owner ...*compileStat
 		return false
 	}
 
-	for _, candidate := range wildcard.Namespaces {
+	for _, candidate := range wildcard.Namespaces { //nolint:nilaway // a nil wildcard here comes only from cloneWildcard or intersectWildcards after a sticky owner error, which compileOwnerError above returns on first.
 		if err := compileOwnerError(owner); err != nil {
 			return false
 		}
@@ -2175,6 +2175,8 @@ func strongerProcessContents(left, right xsd.ProcessContents) xsd.ProcessContent
 			return xsd.ProcessStrict
 		}
 		return xsd.ProcessLax
+	case xsd.ProcessSkip:
+		fallthrough
 	default:
 		return right
 	}
@@ -2189,6 +2191,8 @@ func weakerProcessContents(left, right xsd.ProcessContents) xsd.ProcessContents 
 			return xsd.ProcessSkip
 		}
 		return xsd.ProcessLax
+	case xsd.ProcessStrict:
+		fallthrough
 	default:
 		return right
 	}
@@ -2200,6 +2204,8 @@ func processContentsRank(value xsd.ProcessContents) int {
 		return 3
 	case xsd.ProcessLax:
 		return 2
+	case xsd.ProcessSkip:
+		fallthrough
 	default:
 		return 1
 	}
@@ -2941,7 +2947,7 @@ func (s *compileState) validateModelGroup(
 			}
 			if element.Ref.Local == "" {
 				if err := s.validateElementValueConstraint(*element); err != nil {
-					return fmt.Errorf("%w: local element: %s", ErrInvalidComponent, err)
+					return fmt.Errorf("%w: local element: %s", ErrInvalidComponent, err) //nolint:errorlint // only the sentinel joins the error chain; the detail is text, so errors.Is behavior stays as released.
 				}
 			}
 		}
@@ -3521,6 +3527,8 @@ func (s *upaState) group(group *xsd.ModelGroup, targetNamespace string) upaInfo 
 				s.addFollow(next.last, child.first)
 			}
 		}
+	case xsd.Sequence:
+		fallthrough
 	default:
 		result = upaInfo{nullable: true, first: upaPositions{}, last: upaPositions{}}
 		for _, child := range children {
@@ -3646,7 +3654,7 @@ func mergeUPAPositions(target upaPositions, source upaPositions, owner ...*compi
 		if err := compileOwnerError(owner); err != nil {
 			return
 		}
-		target[position] = class
+		target[position] = class //nolint:nilaway // cloneUPAPositions returns nil only after a sticky owner error, which compileOwnerError above returns on first.
 	}
 }
 
@@ -4854,7 +4862,7 @@ func (s *compileState) load(
 	}
 	if reference.URI == "" {
 		if err := validateIdentity(resource.URI); err != nil {
-			return nil, "", fmt.Errorf("%w: %v", ErrResourceIdentity, err)
+			return nil, "", fmt.Errorf("%w: %v", ErrResourceIdentity, err) //nolint:errorlint // only the sentinel joins the error chain; the detail is text, so errors.Is behavior stays as released.
 		}
 		if cached, ok := s.resources[resource.URI]; ok {
 			return cached.document, resource.URI, nil

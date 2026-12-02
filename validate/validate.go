@@ -305,7 +305,7 @@ func (v *Validator) validateRoot(ctx context.Context, root *instanceNode) (Resul
 		return Result{}, err
 	}
 	name := root.Name
-	element, ok := v.set.Element(name)
+	element, ok := v.set.Element(name) //nolint:nilaway // New returns a non-nil *Validator with a nil error, and xsdtest ignores the error only for a non-nil set with default limits.
 	state := validationState{validator: v, ctx: ctx}
 	path := "/" + name.Local
 	var err error
@@ -324,7 +324,7 @@ func (v *Validator) validateRoot(ctx context.Context, root *instanceNode) (Resul
 			))
 		}
 	} else if element.Abstract {
-		err = state.add(root.Location, path, "cvc-elt.2", fmt.Sprintf(
+		err = state.add(root.Location, path, "cvc-elt.2", fmt.Sprintf( //nolint:nilaway // Validate, ValidateReader and ValidateTree pass a root that the parser or clone returned with a nil error, which is non-nil.
 			"element {%s}%s is abstract",
 			name.Namespace,
 			name.Local,
@@ -658,7 +658,7 @@ func (v *Validator) parseInstanceReader(ctx context.Context, reader io.Reader) (
 			}
 			stack = append(stack, node)
 		case xml.EndElement:
-			stack = stack[:len(stack)-1]
+			stack = stack[:len(stack)-1] //nolint:nilaway // xml.Decoder reports an EndElement only after its StartElement, which pushed onto stack.
 		case xml.CharData:
 			if len(stack) != 0 {
 				nextTextBytes, withinLimit := addWithinLimit(textBytes, len(value), v.limits.MaxTextBytes)
@@ -778,7 +778,7 @@ func (s *validationState) validateElement(
 	node.Nillable = element.Nillable
 	if element.Abstract {
 		return s.add(
-			node.Location,
+			node.Location, //nolint:nilaway // callers pass the parsed root or a child from a node slice the parser filled with non-nil nodes.
 			path,
 			"cvc-elt.2",
 			"abstract element declaration cannot validate an instance element",
@@ -1202,6 +1202,8 @@ func (s *validationState) typeDerivationStep(current xsd.QName) (xsd.QName, xsd.
 		switch simpleType.Variety {
 		case xsd.SimpleList, xsd.SimpleUnion:
 			next = xsd.QName{Namespace: xsd.Namespace, Local: "anySimpleType"}
+		case xsd.SimpleRestriction:
+			// Other values need no handling here.
 		}
 		return next, xsd.Derivation(simpleType.Variety), true
 	}
@@ -1307,7 +1309,7 @@ func (s *validationState) validateIdentityConstraints(
 	}
 	tables := make(map[xsd.QName]identityNodeTable)
 	conflicts := make(map[xsd.QName]map[string]struct{})
-	for _, child := range node.Children {
+	for _, child := range node.Children { //nolint:nilaway // callers pass the parsed root or a child from a node slice the parser filled with non-nil nodes.
 		if err := s.contextError(); err != nil {
 			return err
 		}
@@ -2295,6 +2297,8 @@ func (s *validationState) simpleValuesEqualContext(
 						continue
 					case oneOperandValid:
 						return false, nil
+					case bothOperandsValid:
+						// Other values need no handling here.
 					}
 					return s.simpleValuesEqualContext(
 						member,
@@ -2317,6 +2321,8 @@ func (s *validationState) simpleValuesEqualContext(
 						continue
 					case oneOperandValid:
 						return false, nil
+					case bothOperandsValid:
+						// Other values need no handling here.
 					}
 					return s.inlineSimpleValuesEqualContext(
 						member,
@@ -2395,6 +2401,8 @@ func (s *validationState) inlineSimpleValuesEqual(
 				continue
 			case oneOperandValid:
 				return false, nil
+			case bothOperandsValid:
+				// Other values need no handling here.
 			}
 			return s.simpleValuesEqual(member, left, right)
 		}
@@ -2409,6 +2417,8 @@ func (s *validationState) inlineSimpleValuesEqual(
 				continue
 			case oneOperandValid:
 				return false, nil
+			case bothOperandsValid:
+				// Other values need no handling here.
 			}
 			return s.inlineSimpleValuesEqual(member, left, right)
 		}
@@ -2615,6 +2625,8 @@ func (s *validationState) idTypeKind(typeName xsd.QName) string {
 		switch typeDefinition.Variety {
 		case xsd.SimpleRestriction:
 			typeName = typeDefinition.Base
+		case xsd.SimpleList, xsd.SimpleUnion:
+			fallthrough
 		default:
 			return ""
 		}
@@ -2689,6 +2701,8 @@ func (s *validationState) simpleLexicalValid(typeName xsd.QName, lexical string)
 				}
 			}
 			return true
+		case xsd.SimpleUnion:
+			fallthrough
 		default: // Compiled sets permit only restriction, list, or union.
 			for _, memberType := range typeDefinition.MemberTypes {
 				if err := s.contextError(); err != nil {
@@ -2787,6 +2801,10 @@ func (s *validationState) facetsValid(typeDefinition xsd.SimpleType, lexical str
 				if cmp.Compare(length, bound) == 1 {
 					return false
 				}
+			case xsd.FacetPattern, xsd.FacetEnumeration, xsd.FacetWhiteSpace, xsd.FacetMaxInclusive,
+				xsd.FacetMaxExclusive, xsd.FacetMinInclusive, xsd.FacetMinExclusive, xsd.FacetTotalDigits,
+				xsd.FacetFractionDigits:
+				// Other values need no handling here.
 			}
 		case xsd.FacetEnumeration:
 			enumerations = append(enumerations, facet)
@@ -2989,6 +3007,10 @@ func (s *validationState) numericFacetValid(
 				return false
 			}
 			return !exceedsLimit(value.FractionDigits(), bound)
+		case xsd.FacetLength, xsd.FacetMinLength, xsd.FacetMaxLength, xsd.FacetPattern, xsd.FacetEnumeration,
+			xsd.FacetWhiteSpace, xsd.FacetMaxInclusive, xsd.FacetMaxExclusive, xsd.FacetMinInclusive,
+			xsd.FacetMinExclusive:
+			// Other values need no handling here.
 		}
 		boundary, parseErr := datatype.ParseDecimal(facet.Value)
 		if parseErr != nil {
@@ -3039,6 +3061,9 @@ func comparisonSatisfiesFacet(comparison int, kind xsd.FacetKind) bool {
 		return cmp.Compare(comparison, 0) != 1
 	case xsd.FacetMaxExclusive:
 		return cmp.Compare(comparison, 0) == -1
+	case xsd.FacetLength, xsd.FacetMinLength, xsd.FacetMaxLength, xsd.FacetPattern, xsd.FacetEnumeration,
+		xsd.FacetWhiteSpace, xsd.FacetTotalDigits, xsd.FacetFractionDigits:
+		fallthrough
 	default:
 		return false
 	}
@@ -3131,6 +3156,8 @@ func (s *validationState) primitiveType(typeName xsd.QName) xsd.QName {
 		switch typeDefinition.Variety {
 		case xsd.SimpleRestriction:
 			typeName = typeDefinition.Base
+		case xsd.SimpleList, xsd.SimpleUnion:
+			fallthrough
 		default:
 			return xsd.QName{}
 		}
@@ -3170,6 +3197,8 @@ func (s *validationState) normalizeLexical(typeName xsd.QName, lexical string) s
 			return s.normalizeRestrictionLexical(typeDefinition, lexical)
 		case xsd.SimpleList:
 			return strings.Join(strings.Fields(lexical), " ")
+		case xsd.SimpleUnion:
+			fallthrough
 		default:
 			return lexical
 		}
@@ -3199,6 +3228,8 @@ func (s *validationState) normalizeRestrictionLexical(
 			normalized = s.normalizeRestrictionLexical(*typeDefinition.InlineBase, lexical)
 		case xsd.SimpleList:
 			normalized = strings.Join(strings.Fields(lexical), " ")
+		case xsd.SimpleUnion:
+			fallthrough
 		default:
 			normalized = lexical
 		}
@@ -3482,7 +3513,7 @@ func (s *validationState) validateAdditionalAttribute(
 	}
 	declaration, declared := s.validator.set.Attribute(name)
 	if !declared {
-		if wildcard.ProcessContents == xsd.ProcessLax {
+		if wildcard.ProcessContents == xsd.ProcessLax { //nolint:nilaway // wildcardMatches above returned false for a nil wildcard.
 			return nil
 		}
 		return s.add(node.Location, path+"/@"+name.Local, "cvc-wildcard", fmt.Sprintf(
@@ -3618,6 +3649,8 @@ func (s *validationState) inlineSimpleValuesEqualContext(
 				continue
 			case oneOperandValid:
 				return false, nil
+			case bothOperandsValid:
+				// Other values need no handling here.
 			}
 			return s.simpleValuesEqualContext(
 				member,
@@ -3640,6 +3673,8 @@ func (s *validationState) inlineSimpleValuesEqualContext(
 				continue
 			case oneOperandValid:
 				return false, nil
+			case bothOperandsValid:
+				// Other values need no handling here.
 			}
 			return s.inlineSimpleValuesEqualContext(
 				member,
@@ -3715,7 +3750,7 @@ func (s *validationState) matchGroup(
 		}
 		count = nextOccurrence(count)
 		if next == current {
-			return current, occurrenceMinimumMet(count, group.MinOccurs), nil
+			return current, occurrenceMinimumMet(count, group.MinOccurs), nil //nolint:nilaway // both callers check the group pointer (typeDefinition.Content, particle.Group) for nil first.
 		}
 		current = next
 	}
@@ -3976,7 +4011,7 @@ func (s *validationState) matchParticleOnce(
 		if !wildcardMatches(particle.Wildcard, children[index].Name.Namespace, typeNamespace) {
 			return index, false, nil
 		}
-		child := children[index]
+		child := children[index] //nolint:nilaway // indexInRange above bounds index by len(children).
 		if particle.Wildcard.ProcessContents == xsd.ProcessSkip {
 			return nextIndex(index), true, nil
 		}

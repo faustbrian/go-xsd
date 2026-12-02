@@ -347,7 +347,7 @@ func rangeTableSet(table *unicode.RangeTable, contexts ...context.Context) runeS
 	if patternContextError(contexts...) != nil {
 		return nil
 	}
-	result := make(runeSet, 0, len(table.R16)+len(table.R32))
+	result := make(runeSet, 0, len(table.R16)+len(table.R32)) //nolint:nilaway // callers pass a table from unicode.Categories: constant category names, or a lookup checked with ok.
 	for _, item := range table.R16 {
 		if patternContextError(contexts...) != nil {
 			return nil

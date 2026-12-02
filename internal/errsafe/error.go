@@ -13,7 +13,7 @@ import (
 // Wrap retains the original cause without evaluating any of its output hooks.
 // Only the two exact standard context errors already have trusted fixed text.
 func Wrap(category string, cause error) error {
-	if cause == nil || cause == context.Canceled || cause == context.DeadlineExceeded {
+	if cause == nil || cause == context.Canceled || cause == context.DeadlineExceeded { //nolint:errorlint // Wrap passes through only the two exact standard context errors, as its doc states.
 		return cause
 	}
 	return &failure{category: category, cause: cause}

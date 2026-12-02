@@ -105,7 +105,7 @@ func TestCompilerPrivacyPreservesClassification(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	if set, e := c.Compile(ctx, root); set != nil || e != context.Canceled {
+	if set, e := c.Compile(ctx, root); set != nil || e != context.Canceled { //nolint:errorlint // the test asserts the exact error value is returned unchanged.
 		t.Fatal("standard canceled compile cause changed")
 	}
 }
@@ -117,7 +117,7 @@ func TestPublicErrorOwnersPreserveExpiredDeadline(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if set, err := c.Compile(ctx, compile.Source{URI: "https://example.test/ordinary.xsd", Content: []byte(`<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"/>`)}); set != nil || err != context.DeadlineExceeded {
+	if set, err := c.Compile(ctx, compile.Source{URI: "https://example.test/ordinary.xsd", Content: []byte(`<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"/>`)}); set != nil || err != context.DeadlineExceeded { //nolint:errorlint // the test asserts the exact error value is returned unchanged.
 		t.Fatal("standard expired compiler deadline changed")
 	}
 	memory, err := resolve.NewMemory(nil)
@@ -126,7 +126,7 @@ func TestPublicErrorOwnersPreserveExpiredDeadline(t *testing.T) {
 	}
 	for _, resolver := range []resolve.Resolver{resolve.Deny(), memory, resolve.Chain(memory)} {
 		resource, err := resolver.Resolve(ctx, resolve.Request{URI: "urn:ordinary"})
-		if resource.URI != "" || resource.Content != nil || err != context.DeadlineExceeded {
+		if resource.URI != "" || resource.Content != nil || err != context.DeadlineExceeded { //nolint:errorlint // the test asserts the exact error value is returned unchanged.
 			t.Fatal("standard expired resolver deadline changed")
 		}
 	}
