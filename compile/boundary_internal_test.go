@@ -53,7 +53,7 @@ func TestWildcardDefinitionValidation(t *testing.T) {
 		{name: "standard namespace tokens", wildcard: &xsd.Wildcard{Namespaces: []string{"##local", "##targetNamespace"}, ProcessContents: xsd.ProcessLax}},
 		{name: "skip", wildcard: &xsd.Wildcard{Namespaces: []string{"##any"}, ProcessContents: xsd.ProcessSkip}},
 		{name: "invalid process contents", wildcard: &xsd.Wildcard{Namespaces: []string{"##any"}, ProcessContents: "invalid"}, wantErr: true},
-		{name: "empty namespace set", wildcard: &xsd.Wildcard{ProcessContents: xsd.ProcessStrict}, wantErr: true},
+		{name: "empty namespace set allows no namespace", wildcard: &xsd.Wildcard{ProcessContents: xsd.ProcessStrict}},
 		{name: "invalid namespace token", wildcard: &xsd.Wildcard{Namespaces: []string{"##invalid"}, ProcessContents: xsd.ProcessStrict}, wantErr: true},
 		{name: "duplicate namespace", wildcard: &xsd.Wildcard{Namespaces: []string{"urn:test", "urn:test"}, ProcessContents: xsd.ProcessStrict}, wantErr: true},
 		{name: "any must stand alone", wildcard: &xsd.Wildcard{Namespaces: []string{"##any", "urn:test"}, ProcessContents: xsd.ProcessStrict}, wantErr: true},

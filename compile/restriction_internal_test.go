@@ -367,8 +367,15 @@ func TestWildcardSetOperationsAndOverlap(t *testing.T) {
 	if got := intersectWildcards(laxA, strictAny); got.ProcessContents != xsd.ProcessLax || len(got.Namespaces) != 1 {
 		t.Fatalf("intersectWildcards(a, any) = %#v", got)
 	}
-	if got := intersectWildcards(laxA, &xsd.Wildcard{Namespaces: []string{"urn:b"}}); got != nil {
-		t.Fatalf("disjoint intersection = %#v", got)
+	if got := intersectWildcards(laxA, &xsd.Wildcard{Namespaces: []string{"urn:b"}}); got == nil ||
+		len(got.Namespaces) != 0 || got.ProcessContents != xsd.ProcessLax {
+		t.Fatalf("disjoint intersection = %#v, want an empty lax wildcard", got)
+	}
+	if got := intersectWildcards(
+		intersectWildcards(laxA, &xsd.Wildcard{Namespaces: []string{"urn:b"}}),
+		skipAB,
+	); got == nil || len(got.Namespaces) != 0 {
+		t.Fatalf("intersection with an empty wildcard = %#v, want an empty wildcard", got)
 	}
 	if got := intersectWildcards(skipAB, laxA); len(got.Namespaces) != 1 || got.ProcessContents != xsd.ProcessLax {
 		t.Fatalf("intersection = %#v", got)

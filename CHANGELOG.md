@@ -7,6 +7,18 @@ published major; main follows the v2 module.
 
 ### Fixed
 
+- Compile attribute wildcards whose literal namespace lists have no token in
+  common to a wildcard that admits no namespace, as XSD 1.0 §3.10.6 defines,
+  instead of panicking when a third attribute wildcard followed on a complex
+  type or attribute group. `##other`, `##local` and `##targetNamespace` are
+  still compared as literal tokens. Anonymous complex types no longer widen
+  such an empty intersection to the next referenced group's wildcard. A
+  restriction that derives this empty wildcard now needs a base attribute
+  wildcard (XSD 1.0 §3.4.6 clause 4.1). An extension that derives it now
+  unions it with the base wildcard and takes the weaker processContents, so a
+  strict base with a skip extension admits undeclared base-namespace
+  attributes that it used to reject (XSD 1.0 §3.4.2 clause 3.2.2.1.2).
+
 - Copy restriction-facet namespace maps and annotation content when adding a
   simple restriction, restoring the builder's owned-input snapshot. Caller or
   returned-document mutations no longer change later builds. Trusted finite
