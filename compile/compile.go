@@ -2101,9 +2101,10 @@ func intersectWildcards(left, right *xsd.Wildcard, owner ...*compileState) *xsd.
 			namespaces = append(namespaces, namespace)
 		}
 	}
-	if len(namespaces) == 0 {
-		return nil
-	}
+	// Disjoint sets intersect to the empty set, which XSD 1.0 §3.10.6 clause 4
+	// and XSD 1.1 §3.10.6.4 clause 3 define as an expressible wildcard that
+	// allows no namespace. It stays non-nil: absent would mean no wildcard was
+	// declared and let a later intersection or derivation drop the constraint.
 	return &xsd.Wildcard{
 		Namespaces:      namespaces,
 		ProcessContents: strongerProcessContents(left.ProcessContents, right.ProcessContents),
@@ -3817,9 +3818,10 @@ func validateWildcard(wildcard *xsd.Wildcard, owner ...*compileState) error {
 			wildcard.ProcessContents,
 		)
 	}
-	if len(wildcard.Namespaces) == 0 {
-		return fmt.Errorf("%w: wildcard has no namespace constraint", ErrInvalidComponent)
-	}
+	// An empty namespace list is the empty set, which only the intersection of
+	// disjoint attribute wildcards produces here: the parser rejects an empty
+	// namespace attribute. Both XSD versions define that set as a valid
+	// constraint that allows no namespace.
 	seen := make(map[string]struct{}, len(wildcard.Namespaces))
 	for _, namespace := range wildcard.Namespaces {
 		if err := compileOwnerError(owner); err != nil {

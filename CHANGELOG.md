@@ -7,6 +7,14 @@ published major; main follows the v2 module.
 
 ### Fixed
 
+- Compile attribute wildcards whose namespace sets are disjoint to a wildcard
+  that allows no namespace, as XSD 1.0 §3.10.6 and XSD 1.1 §3.10.6.4 define,
+  instead of panicking when a third attribute wildcard followed on a complex
+  type or attribute group. Anonymous complex types no longer widen such an
+  empty intersection to the next referenced group's wildcard, and a
+  restriction that derives this empty wildcard now needs a base attribute
+  wildcard, as the restriction constraints of both versions require.
+
 - Copy restriction-facet namespace maps and annotation content when adding a
   simple restriction, restoring the builder's owned-input snapshot. Caller or
   returned-document mutations no longer change later builds. Trusted finite
