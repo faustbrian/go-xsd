@@ -385,7 +385,10 @@ type Wildcard struct {
 	// ID preserves the optional lexical schema id attribute.
 	ID string
 	// Namespaces retains wildcard namespace tokens such as ##any, not prefix
-	// bindings.
+	// bindings. A non-nil Wildcard with no Namespaces admits no namespace: the
+	// compiler produces it when attribute wildcard namespace lists have no
+	// token in common, as XSD 1.0 §3.10.6 defines. It is not the same as a nil
+	// wildcard, which is absent.
 	Namespaces []string
 	// ProcessContents selects strict, lax or skip processing for matched content.
 	ProcessContents ProcessContents
@@ -415,7 +418,9 @@ type AttributeGroup struct {
 	Attributes []AttributeUse
 	// References retains expanded attribute-group references.
 	References []QName
-	// Wildcard is the optional anyAttribute constraint.
+	// Wildcard is the optional anyAttribute constraint; nil means absent.
+	// After compilation a non-nil value with no Namespaces admits no
+	// attribute namespace.
 	Wildcard *Wildcard
 	// Annotation is optional annotation content; nil means absent.
 	Annotation *Annotation
@@ -562,7 +567,9 @@ type ComplexType struct {
 	// AttributeGroupReferences retains annotated references alongside the
 	// expanded-name projection.
 	AttributeGroupReferences []AttributeGroupReference
-	// AttributeWildcard is the optional anyAttribute constraint.
+	// AttributeWildcard is the optional anyAttribute constraint; nil means
+	// absent. After compilation it is the complete wildcard, and a non-nil
+	// value with no Namespaces admits no attribute namespace.
 	AttributeWildcard *Wildcard
 	// Annotation is optional annotation content; nil means absent.
 	Annotation *Annotation
