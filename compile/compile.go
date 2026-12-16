@@ -1203,7 +1203,7 @@ func (s *compileState) compileAnonymousComplexTypes() error {
 		if err := s.contextError(); err != nil {
 			return err
 		}
-		if err := s.compileElementAnonymousType(&element, name.Namespace); err != nil {
+		if err := s.compileElementAnonymousType(&element, name.Namespace, name); err != nil {
 			return err
 		}
 		s.elements[name] = element
@@ -1220,7 +1220,10 @@ func (s *compileState) compileAnonymousComplexTypes() error {
 	return nil
 }
 
-func (s *compileState) compileElementAnonymousType(element *xsd.Element, namespace string) error {
+// compileElementAnonymousType expands an element's anonymous complex type.
+// owner is the element's expanded name, which names it in errors: the
+// global component key, or a local particle element's own namespace.
+func (s *compileState) compileElementAnonymousType(element *xsd.Element, namespace string, owner xsd.QName) error {
 	if err := s.contextError(); err != nil {
 		return err
 	}
@@ -1230,10 +1233,6 @@ func (s *compileState) compileElementAnonymousType(element *xsd.Element, namespa
 	}
 	typeDefinition := cloneComplexType(*element.InlineComplexType, s)
 	if err := s.expandAnonymousComplexType(&typeDefinition); err != nil {
-		owner := xsd.QName{Namespace: element.Namespace, Local: element.Name}
-		if element.Ref.Local != "" {
-			owner = element.Ref
-		}
 		return wildcardIntersectionFailure("anonymous complex type of element", owner, err)
 	}
 	if err := s.compileAnonymousTypesInGroup(typeDefinition.Content, namespace); err != nil {
@@ -1365,7 +1364,11 @@ func (s *compileState) compileAnonymousTypesInGroup(group *xsd.ModelGroup, names
 		}
 		particle := &group.Particles[index]
 		if particle.Element != nil {
-			if err := s.compileElementAnonymousType(particle.Element, namespace); err != nil {
+			if err := s.compileElementAnonymousType(
+				particle.Element,
+				namespace,
+				xsd.QName{Namespace: particle.Element.Namespace, Local: particle.Element.Name},
+			); err != nil {
 				return err
 			}
 		}
@@ -2255,10 +2258,11 @@ func intersectWildcards(left, right *xsd.Wildcard, owner ...*compileState) (*xsd
 	case wildcardConstraint(right).any:
 		processContents = left.ProcessContents
 	}
-	// The result keeps the local wildcard's id and annotation, as XSD 1.0
-	// §3.4.2 clause 2.2.1 gives the complete wildcard the local {annotation}.
-	// Callers pass the local or accumulated wildcard first; when it is ##any,
-	// the other operand's are kept, as earlier releases did.
+	// The result keeps the left wildcard's id and annotation, as XSD 1.0
+	// §3.4.2 clause 2.2.1 gives the complete wildcard the local {annotation};
+	// callers pass the local or accumulated wildcard first. When only the left
+	// operand is ##any, the right one's are kept, as v2.0.4 did. When both are
+	// ##any the left one's are kept, where v2.0.4 kept the right one's.
 	source := left
 	if wildcardConstraint(left).any && !wildcardConstraint(right).any {
 		source = right

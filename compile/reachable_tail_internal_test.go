@@ -127,7 +127,7 @@ func TestAnonymousComplexTypeReachableBranches(t *testing.T) {
 	element := xsd.Element{InlineComplexType: &xsd.ComplexType{Content: &xsd.ModelGroup{
 		Particles: []xsd.Particle{{Element: &xsd.Element{InlineComplexType: &xsd.ComplexType{Base: missing, Derivation: xsd.DerivationExtension}}}},
 	}}}
-	if err := state.compileElementAnonymousType(&element, "urn:test"); err == nil {
+	if err := state.compileElementAnonymousType(&element, "urn:test", xsd.QName{Namespace: "urn:test", Local: element.Name}); err == nil {
 		t.Fatal("compileElementAnonymousType(nested error) succeeded")
 	}
 }

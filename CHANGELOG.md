@@ -20,7 +20,10 @@ published major; main follows the v2 module.
   Wildcard restriction follows cos-ns-subset, and validation and particle
   overlap checks read `##other` against the wildcard's declaring schema
   rather than the type that uses it. The intersection keeps the local
-  wildcard's id and annotation.
+  wildcard's id and annotation, as §3.4.2 clause 2.2.1 requires; when the
+  local wildcard alone is `##any`, the referenced group's are kept as
+  before. When both are `##any`, the local one's are now kept, where
+  2.0.4 kept the group's.
 
   Schemas these rules now reject, as XSD-DEC-004 requires naming:
   - Two `##other` attribute wildcards from different target namespaces on

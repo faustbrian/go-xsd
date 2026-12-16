@@ -414,3 +414,51 @@ func TestExtendingAnImportedOpenContentWithAnImporterElementViolatesUPA(t *testi
 		t.Fatalf("Compile(extension after an imported ##other wildcard) error = %v, want a UPA violation", err)
 	}
 }
+
+func TestNotExpressibleAnonymousTypeErrorNamesItsElement(t *testing.T) {
+	t.Parallel()
+
+	// The global element is named with its own target namespace, and a local
+	// particle element with the namespace its form gives it.
+	for _, test := range []struct {
+		name       string
+		components string
+		want       string
+	}{
+		{
+			name: "global element",
+			components: `
+ <xs:element name="anonymous">
+  <xs:complexType>
+   <xs:attributeGroup ref="imp:Other"/>
+   <xs:anyAttribute namespace="##other" processContents="skip"/>
+  </xs:complexType>
+ </xs:element>`,
+			want: "anonymous complex type of element {urn:test}anonymous: attribute wildcard intersection is not expressible",
+		},
+		{
+			name: "local element",
+			components: `
+ <xs:complexType name="Holder">
+  <xs:sequence>
+   <xs:element name="inner">
+    <xs:complexType>
+     <xs:attributeGroup ref="imp:Other"/>
+     <xs:anyAttribute namespace="##other" processContents="skip"/>
+    </xs:complexType>
+   </xs:element>
+  </xs:sequence>
+ </xs:complexType>`,
+			want: "anonymous complex type of element {urn:test}inner: attribute wildcard intersection is not expressible",
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
+			_, err := compileWildcardSchema(t, test.components)
+			if !errors.Is(err, compile.ErrInvalidComponent) || !errorChainContains(err, test.want) {
+				t.Fatalf("Compile() error = %v, want %q", err, test.want)
+			}
+		})
+	}
+}
