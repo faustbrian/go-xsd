@@ -3470,7 +3470,7 @@ func (s *validationState) validateAdditionalAttribute(
 		return err
 	}
 
-	if !wildcardMatches(wildcard, name.Namespace, typeNamespace) {
+	if !wildcardMatches(wildcard, name.Namespace) {
 		return s.add(node.Location, path, "cvc-complex-type.3.2.2", fmt.Sprintf(
 			"attribute {%s}%s is not allowed",
 			name.Namespace,
@@ -3973,7 +3973,7 @@ func (s *validationState) matchParticleOnce(
 		if !indexInRange(index, len(children)) {
 			return index, false, nil
 		}
-		if !wildcardMatches(particle.Wildcard, children[index].Name.Namespace, typeNamespace) {
+		if !wildcardMatches(particle.Wildcard, children[index].Name.Namespace) {
 			return index, false, nil
 		}
 		child := children[index]
@@ -4007,12 +4007,15 @@ func (s *validationState) matchParticleOnce(
 	return index, false, nil
 }
 
-func wildcardMatches(wildcard *xsd.Wildcard, namespace string, targetNamespace string) bool {
+// wildcardMatches applies XSD 1.0 §3.10.4 Wildcard allows Namespace Name.
+// ##other and ##targetNamespace resolve against the wildcard's declaring
+// schema, which compilation records, not against the type that uses it.
+func wildcardMatches(wildcard *xsd.Wildcard, namespace string) bool {
 	if wildcard == nil {
 		return false
 	}
 	for _, constraint := range wildcard.Namespaces {
-		if wildcardConstraintMatches(constraint, namespace, targetNamespace) {
+		if wildcardConstraintMatches(constraint, namespace, wildcard.TargetNamespace) {
 			return true
 		}
 	}

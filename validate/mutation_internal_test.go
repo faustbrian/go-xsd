@@ -273,7 +273,13 @@ func TestWildcardNamespaceConstraints(t *testing.T) {
 		test := test
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
-			if got := wildcardMatches(test.wildcard, test.namespace, test.target); got != test.want {
+			wildcard := test.wildcard
+			if wildcard != nil {
+				copied := *wildcard
+				copied.TargetNamespace = test.target
+				wildcard = &copied
+			}
+			if got := wildcardMatches(wildcard, test.namespace); got != test.want {
 				t.Fatalf("wildcardMatches() = %t, want %t", got, test.want)
 			}
 		})

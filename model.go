@@ -394,6 +394,12 @@ type Wildcard struct {
 	ProcessContents ProcessContents
 	// Annotation is optional annotation content; nil means absent.
 	Annotation *Annotation
+	// TargetNamespace is the effective target namespace of the schema
+	// document that declared the wildcard, empty when it has none. ##other
+	// is not(this namespace), as XSD 1.0 §3.10.2 defines. Compilation sets
+	// it and resolves ##targetNamespace to it, or to ##local when empty;
+	// parsing leaves it empty.
+	TargetNamespace string
 }
 
 // ModelGroupDefinition is a named global model group.

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"slices"
 	"sort"
 	"strings"
 
@@ -1037,10 +1038,11 @@ func (s *compileState) expandGroups() error {
 			typeDefinition.Attributes = append(typeDefinition.Attributes, group.Attributes...)
 			if group.Wildcard != nil {
 				if wildcardSeen {
-					typeDefinition.AttributeWildcard = intersectWildcards(
-						typeDefinition.AttributeWildcard,
-						group.Wildcard,
-						s)
+					wildcard, err := intersectWildcards(typeDefinition.AttributeWildcard, group.Wildcard, s)
+					if err != nil {
+						return fmt.Errorf("complex type {%s}%s: %w", name.Namespace, name.Local, err)
+					}
+					typeDefinition.AttributeWildcard = wildcard
 				} else {
 					typeDefinition.AttributeWildcard = cloneWildcard(group.Wildcard, s)
 					wildcardSeen = true
@@ -1157,7 +1159,11 @@ func (s *compileState) expandAttributeGroup(
 		attributes = append(attributes, referenced.Attributes...)
 		if referenced.Wildcard != nil {
 			if wildcardSeen {
-				group.Wildcard = intersectWildcards(group.Wildcard, referenced.Wildcard, s)
+				wildcard, err := intersectWildcards(group.Wildcard, referenced.Wildcard, s)
+				if err != nil {
+					return xsd.AttributeGroup{}, fmt.Errorf("attribute group {%s}%s: %w", name.Namespace, name.Local, err)
+				}
+				group.Wildcard = wildcard
 			} else {
 				group.Wildcard = cloneWildcard(referenced.Wildcard, s)
 				wildcardSeen = true
@@ -1257,10 +1263,11 @@ func (s *compileState) expandAnonymousComplexType(typeDefinition *xsd.ComplexTyp
 		if group.Wildcard != nil {
 			switch {
 			case typeDefinition.AttributeWildcard != nil:
-				typeDefinition.AttributeWildcard = intersectWildcards(
-					typeDefinition.AttributeWildcard,
-					group.Wildcard,
-					s)
+				wildcard, err := intersectWildcards(typeDefinition.AttributeWildcard, group.Wildcard, s)
+				if err != nil {
+					return fmt.Errorf("anonymous complex type: %w", err)
+				}
+				typeDefinition.AttributeWildcard = wildcard
 			default:
 				typeDefinition.AttributeWildcard = cloneWildcard(group.Wildcard, s)
 			}
@@ -1892,7 +1899,7 @@ func (s *compileState) attributesRestrictContext(
 			return false
 		}
 		if attribute.Use != xsd.AttributeProhibited &&
-			!wildcardAllows(baseWildcard, name.Namespace, targetNamespace, s) {
+			!wildcardAllows(baseWildcard, name.Namespace, s) {
 			return false
 		}
 	}
@@ -2056,59 +2063,188 @@ func wildcardRestricts(derived, base *xsd.Wildcard, owner ...*compileState) bool
 		derived.ProcessContents == xsd.ProcessLax && base.ProcessContents == xsd.ProcessStrict {
 		return false
 	}
-	baseNamespaces := make(map[string]struct{}, len(base.Namespaces))
-	for _, namespace := range base.Namespaces {
-		if err := compileOwnerError(owner); err != nil {
-			return false
+	return wildcardConstraint(derived).subsetOf(wildcardConstraint(base))
+}
+
+// namespaceConstraint is an XSD 1.0 §3.10.1 {namespace constraint}: any, a
+// pair of not and a namespace name or absent, or a set of namespace names or
+// absent. Absent is the empty string throughout.
+type namespaceConstraint struct {
+	any     bool
+	negated bool
+	// negation is the negated value when negated is true.
+	negation string
+	// members is the set in first-seen order when neither any nor negated.
+	members []string
+}
+
+// wildcardConstraint reads a wildcard's tokens as a §3.10.2 namespace
+// constraint, resolving ##other and ##targetNamespace against the target
+// namespace of the schema that declared the wildcard.
+func wildcardConstraint(wildcard *xsd.Wildcard) namespaceConstraint {
+	constraint := namespaceConstraint{members: []string{}}
+	for _, token := range wildcard.Namespaces {
+		switch token {
+		case "##any":
+			return namespaceConstraint{any: true}
+		case "##other":
+			return namespaceConstraint{negated: true, negation: wildcard.TargetNamespace}
+		case "##local":
+			constraint.members = appendMember(constraint.members, "")
+		case "##targetNamespace":
+			constraint.members = appendMember(constraint.members, wildcard.TargetNamespace)
+		default:
+			constraint.members = appendMember(constraint.members, token)
 		}
-		baseNamespaces[namespace] = struct{}{}
 	}
-	for _, namespace := range derived.Namespaces {
-		if err := compileOwnerError(owner); err != nil {
-			return false
+	return constraint
+}
+
+func appendMember(members []string, member string) []string {
+	if slices.Contains(members, member) {
+		return members
+	}
+	return append(members, member)
+}
+
+// wildcard writes the constraint back as wildcard tokens. A negation keeps
+// ##other with the negated value as its target namespace; a set keeps the
+// caller's target namespace, which only ##other would consult.
+func (constraint namespaceConstraint) wildcard(
+	targetNamespace string,
+	processContents xsd.ProcessContents,
+) *xsd.Wildcard {
+	switch {
+	case constraint.any:
+		return &xsd.Wildcard{Namespaces: []string{"##any"}, ProcessContents: processContents,
+			TargetNamespace: targetNamespace}
+	case constraint.negated:
+		return &xsd.Wildcard{Namespaces: []string{"##other"}, ProcessContents: processContents,
+			TargetNamespace: constraint.negation}
+	}
+	namespaces := make([]string, 0, len(constraint.members))
+	for _, member := range constraint.members {
+		if member == "" {
+			namespaces = append(namespaces, "##local")
+		} else {
+			namespaces = append(namespaces, member)
 		}
-		if _, ok := baseNamespaces[namespace]; !ok {
+	}
+	return &xsd.Wildcard{Namespaces: namespaces, ProcessContents: processContents,
+		TargetNamespace: targetNamespace}
+}
+
+func (constraint namespaceConstraint) sameValue(other namespaceConstraint) bool {
+	switch {
+	case constraint.any || other.any:
+		return constraint.any && other.any
+	case constraint.negated || other.negated:
+		return constraint.negated && other.negated && constraint.negation == other.negation
+	}
+	if len(constraint.members) != len(other.members) {
+		return false
+	}
+	for _, member := range constraint.members {
+		if !slices.Contains(other.members, member) {
 			return false
 		}
 	}
 	return true
 }
 
-func intersectWildcards(left, right *xsd.Wildcard, owner ...*compileState) *xsd.Wildcard {
+// intersect applies XSD 1.0 §3.10.6 Attribute Wildcard Intersection
+// (cos-aw-intersect). It reports false for clause 5, two negations of
+// different namespace names, whose intersection is not expressible.
+func (constraint namespaceConstraint) intersect(other namespaceConstraint) (namespaceConstraint, bool) {
+	switch {
+	case constraint.sameValue(other):
+		return constraint, true
+	case constraint.any:
+		return other, true
+	case other.any:
+		return constraint, true
+	case constraint.negated && other.negated:
+		// Clause 6: not(absent) gives way to the negated namespace name.
+		switch {
+		case constraint.negation == "":
+			return other, true
+		case other.negation == "":
+			return constraint, true
+		}
+		return namespaceConstraint{}, false
+	case constraint.negated || other.negated:
+		negation, set := constraint, other
+		if other.negated {
+			negation, set = other, constraint
+		}
+		members := []string{}
+		for _, member := range set.members {
+			if member != negation.negation && member != "" {
+				members = append(members, member)
+			}
+		}
+		return namespaceConstraint{members: members}, true
+	}
+	members := []string{}
+	for _, member := range constraint.members {
+		if slices.Contains(other.members, member) {
+			members = append(members, member)
+		}
+	}
+	return namespaceConstraint{members: members}, true
+}
+
+// subsetOf applies XSD 1.0 §3.10.6 Wildcard Subset (cos-ns-subset).
+func (constraint namespaceConstraint) subsetOf(super namespaceConstraint) bool {
+	switch {
+	case super.any:
+		return true
+	case constraint.any:
+		return false
+	case constraint.negated:
+		return super.negated && super.negation == constraint.negation
+	case super.negated:
+		return !slices.Contains(constraint.members, super.negation) &&
+			!slices.Contains(constraint.members, "")
+	}
+	for _, member := range constraint.members {
+		if !slices.Contains(super.members, member) {
+			return false
+		}
+	}
+	return true
+}
+
+// errWildcardNotExpressible reports cos-aw-intersect clause 5, which XSD 1.0
+// §3.4.6 and §3.6.6 make a schema error.
+var errWildcardNotExpressible = fmt.Errorf(
+	"%w: attribute wildcard intersection is not expressible",
+	ErrInvalidComponent,
+)
+
+func intersectWildcards(left, right *xsd.Wildcard, owner ...*compileState) (*xsd.Wildcard, error) {
 	if err := compileOwnerError(owner); err != nil {
-		return nil
+		return nil, err
 	}
 
-	if wildcardHas(left, "##any", owner...) {
-		return cloneWildcard(right, owner...)
-	}
-	if wildcardHas(right, "##any", owner...) {
-		return cloneWildcard(left, owner...)
-	}
-	rightNamespaces := make(map[string]struct{}, len(right.Namespaces))
-	for _, namespace := range right.Namespaces {
-		if err := compileOwnerError(owner); err != nil {
-			return nil
-		}
-		rightNamespaces[namespace] = struct{}{}
-	}
-	namespaces := make([]string, 0)
-	for _, namespace := range left.Namespaces {
-		if err := compileOwnerError(owner); err != nil {
-			return nil
-		}
-		if _, ok := rightNamespaces[namespace]; ok {
-			namespaces = append(namespaces, namespace)
-		}
+	constraint, ok := wildcardConstraint(left).intersect(wildcardConstraint(right))
+	if !ok {
+		return nil, errWildcardNotExpressible
 	}
 	// Disjoint sets intersect to the empty set, which XSD 1.0 §3.10.6 clause 4
-	// and XSD 1.1 §3.10.6.4 clause 3 define as an expressible wildcard that
-	// allows no namespace. It stays non-nil: absent would mean no wildcard was
-	// declared and let a later intersection or derivation drop the constraint.
-	return &xsd.Wildcard{
-		Namespaces:      namespaces,
-		ProcessContents: strongerProcessContents(left.ProcessContents, right.ProcessContents),
+	// defines as an expressible wildcard that allows no namespace. It stays
+	// non-nil: absent would mean no wildcard was declared and let a later
+	// intersection or derivation drop the constraint.
+	// processContents is unchanged from earlier releases: any keeps the other
+	// operand's value, and otherwise the stronger of the two applies.
+	processContents := strongerProcessContents(left.ProcessContents, right.ProcessContents)
+	switch {
+	case wildcardConstraint(left).any:
+		processContents = right.ProcessContents
+	case wildcardConstraint(right).any:
+		processContents = left.ProcessContents
 	}
+	return constraint.wildcard(left.TargetNamespace, processContents), nil
 }
 
 func unionWildcards(left, right *xsd.Wildcard, owner ...*compileState) *xsd.Wildcard {
@@ -2145,9 +2281,16 @@ func unionWildcards(left, right *xsd.Wildcard, owner ...*compileState) *xsd.Wild
 			seen[namespace] = struct{}{}
 		}
 	}
+	// An ##other token keeps the target namespace of the operand that
+	// declared it. Union semantics for negations are not yet modelled.
+	targetNamespace := left.TargetNamespace
+	if !wildcardHas(left, "##other", owner...) && wildcardHas(right, "##other", owner...) {
+		targetNamespace = right.TargetNamespace
+	}
 	return &xsd.Wildcard{
 		Namespaces:      namespaces,
 		ProcessContents: weakerProcessContents(left.ProcessContents, right.ProcessContents),
+		TargetNamespace: targetNamespace,
 	}
 }
 
@@ -3714,7 +3857,7 @@ func nameClassesOverlap(left nameClass, right nameClass, targetNamespace string,
 			if err := compileOwnerError(owner); err != nil {
 				return false
 			}
-			if wildcardAllows(right.wildcard, name.Namespace, targetNamespace, owner...) {
+			if wildcardAllows(right.wildcard, name.Namespace, owner...) {
 				return true
 			}
 		}
@@ -3725,13 +3868,16 @@ func nameClassesOverlap(left nameClass, right nameClass, targetNamespace string,
 			if err := compileOwnerError(owner); err != nil {
 				return false
 			}
-			if wildcardAllows(left.wildcard, name.Namespace, targetNamespace, owner...) {
+			if wildcardAllows(left.wildcard, name.Namespace, owner...) {
 				return true
 			}
 		}
 		return false
 	}
-	candidates := []string{"", targetNamespace, "urn:xsd-wildcard-probe"}
+	candidates := []string{
+		"", targetNamespace, left.wildcard.TargetNamespace, right.wildcard.TargetNamespace,
+		"urn:xsd-wildcard-probe",
+	}
 	for _, wildcard := range []*xsd.Wildcard{left.wildcard, right.wildcard} {
 		if err := compileOwnerError(owner); err != nil {
 			return false
@@ -3749,8 +3895,8 @@ func nameClassesOverlap(left nameClass, right nameClass, targetNamespace string,
 		if err := compileOwnerError(owner); err != nil {
 			return false
 		}
-		if wildcardAllows(left.wildcard, namespace, targetNamespace, owner...) &&
-			wildcardAllows(right.wildcard, namespace, targetNamespace, owner...) {
+		if wildcardAllows(left.wildcard, namespace, owner...) &&
+			wildcardAllows(right.wildcard, namespace, owner...) {
 			return true
 		}
 	}
@@ -3765,7 +3911,9 @@ func nameClassNames(class nameClass, owner ...*compileState) []xsd.QName {
 	return append([]xsd.QName{*class.name}, class.alternatives...)
 }
 
-func wildcardAllows(wildcard *xsd.Wildcard, namespace string, targetNamespace string, owner ...*compileState) bool {
+// wildcardAllows applies XSD 1.0 §3.10.4 Wildcard allows Namespace Name,
+// reading ##other against the wildcard's own declaring target namespace.
+func wildcardAllows(wildcard *xsd.Wildcard, namespace string, owner ...*compileState) bool {
 	if err := compileOwnerError(owner); err != nil {
 		return false
 	}
@@ -3781,7 +3929,7 @@ func wildcardAllows(wildcard *xsd.Wildcard, namespace string, targetNamespace st
 		case "##any":
 			return true
 		case "##other":
-			if namespace != "" && namespace != targetNamespace {
+			if namespace != "" && namespace != wildcard.TargetNamespace {
 				return true
 			}
 		case "##local":
@@ -3789,7 +3937,7 @@ func wildcardAllows(wildcard *xsd.Wildcard, namespace string, targetNamespace st
 				return true
 			}
 		case "##targetNamespace":
-			if namespace == targetNamespace {
+			if namespace == wildcard.TargetNamespace {
 				return true
 			}
 		default:
@@ -4513,6 +4661,7 @@ func normalizeComplexType(
 	}
 
 	complexType = cloneComplexType(complexType, owner...)
+	complexType.AttributeWildcard = resolveWildcard(complexType.AttributeWildcard, namespace)
 	if complexType.InlineSimpleType != nil {
 		typeDefinition := normalizeInlineSimpleType(
 			*complexType.InlineSimpleType,
@@ -4682,6 +4831,31 @@ func normalizeAttributeUses(
 	return attributes
 }
 
+// resolveWildcard records the declaring schema's effective target namespace
+// on a copy of the wildcard and resolves ##targetNamespace, so that later
+// intersections, restrictions and validation read §3.10.2 values rather than
+// tokens relative to whichever type uses the wildcard.
+func resolveWildcard(wildcard *xsd.Wildcard, namespace string) *xsd.Wildcard {
+	if wildcard == nil {
+		return nil
+	}
+	resolved := *wildcard
+	resolved.TargetNamespace = namespace
+	resolved.Namespaces = make([]string, 0, len(wildcard.Namespaces))
+	for _, token := range wildcard.Namespaces {
+		if token == "##targetNamespace" {
+			token = namespace
+			if token == "" {
+				token = "##local"
+			}
+		}
+		if !slices.Contains(resolved.Namespaces, token) {
+			resolved.Namespaces = append(resolved.Namespaces, token)
+		}
+	}
+	return &resolved
+}
+
 func normalizeAttributeGroup(
 	group xsd.AttributeGroup,
 	attributeDefault xsd.Form,
@@ -4695,6 +4869,7 @@ func normalizeAttributeGroup(
 	}
 
 	group = cloneAttributeGroup(group, owner...)
+	group.Wildcard = resolveWildcard(group.Wildcard, namespace)
 	group.Attributes = normalizeAttributeUses(
 		group.Attributes,
 		attributeDefault,
@@ -4733,6 +4908,7 @@ func normalizeModelGroup(
 			return
 		}
 		particle := &group.Particles[index]
+		particle.Wildcard = resolveWildcard(particle.Wildcard, namespace)
 		if particle.Element != nil {
 			if particle.Element.Ref.Local != "" {
 				particle.Element.Namespace = ""

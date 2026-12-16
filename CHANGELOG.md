@@ -5,7 +5,24 @@ published major; main follows the v2 module.
 
 ## Unreleased
 
+### Added
+
+- Add `Wildcard.TargetNamespace`, the effective target namespace of the
+  schema document that declared a wildcard. Compilation sets it and resolves
+  `##targetNamespace` to that namespace, or to `##local` when it is empty.
+
 ### Fixed
+
+- Intersect attribute wildcards by namespace constraint, as XSD 1.0 §3.10.6
+  cos-aw-intersect defines, instead of comparing namespace tokens. `##other`
+  intersected with a set now keeps the set minus that namespace and
+  `##local`, `##targetNamespace` matches its resolved namespace, and two
+  `##other` wildcards from different target namespaces are a schema error
+  because their intersection is not expressible. Wildcard restriction follows
+  cos-ns-subset the same way. Validation and particle overlap checks read
+  `##other` against the wildcard's declaring schema, so an imported group's
+  `##other` no longer excludes the referencing type's namespace instead of
+  its own.
 
 - Copy restriction-facet namespace maps and annotation content when adding a
   simple restriction, restoring the builder's owned-input snapshot. Caller or
