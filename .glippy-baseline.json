@@ -1,0 +1,341 @@
+{
+  "schema_version": 2,
+  "entries": [
+    {
+      "rule_id": "nil-flow",
+      "path": "builder/builder.go",
+      "message_key": "nil-dereference",
+      "source_fingerprint": "511dc9cdc20edd9882ce784cb96c054af21f418331e0f314cbf40456ec9027ac",
+      "count": 1
+    },
+    {
+      "rule_id": "nil-flow",
+      "path": "compile/clone_owner_cancellation_test.go",
+      "message_key": "nil-dereference",
+      "source_fingerprint": "e63d79ffb8864ce5c7102660eb70648dc0048d262fcd7e5016f7dcaa395c74f8",
+      "count": 1
+    },
+    {
+      "rule_id": "nil-flow",
+      "path": "compile/clone_owner_cancellation_test.go",
+      "message_key": "nil-field-access",
+      "source_fingerprint": "610e14c6b55876f4126e7678eb15d2b03b96be740a44c8a31b5e0c5e723a69ef",
+      "count": 1
+    },
+    {
+      "rule_id": "nil-flow",
+      "path": "compile/clone_owner_cancellation_test.go",
+      "message_key": "nil-map-write",
+      "source_fingerprint": "f9f95a930f04d084ebd940f02debe14a075c593f19cfe0b9803e8d9c8389402b",
+      "count": 1
+    },
+    {
+      "rule_id": "missing-enum-switch-case",
+      "path": "compile/compile.go",
+      "message_key": "missing-cases",
+      "source_fingerprint": "07068105c2987ce4c7bc0ae37b8edbbf5d31c3284577bd1567e37cdbc4fbce1a",
+      "count": 1
+    },
+    {
+      "rule_id": "missing-enum-switch-case",
+      "path": "compile/compile.go",
+      "message_key": "missing-cases",
+      "source_fingerprint": "1340faeab547f5c46c064c30921b8399d3f837b2ceb4d2c60c7550f98714e7fd",
+      "count": 1
+    },
+    {
+      "rule_id": "missing-enum-switch-case",
+      "path": "compile/compile.go",
+      "message_key": "missing-cases",
+      "source_fingerprint": "29e2d01893516df82370da4b4fd37bd196090882fa80042834a626a9bffe327c",
+      "count": 1
+    },
+    {
+      "rule_id": "missing-enum-switch-case",
+      "path": "compile/compile.go",
+      "message_key": "missing-cases",
+      "source_fingerprint": "367abb65e2ac6c1019dbe9464fa5028110f1b63e632e53d9ec1b69559c739955",
+      "count": 1
+    },
+    {
+      "rule_id": "nil-flow",
+      "path": "compile/compile_test.go",
+      "message_key": "nil-field-access",
+      "source_fingerprint": "12f6572bac466f27762f2a662510fe0ecf3def17c6622803f97512a3b8a88bb1",
+      "count": 1
+    },
+    {
+      "rule_id": "missing-enum-map-key",
+      "path": "compile/component_validation_internal_test.go",
+      "message_key": "missing-keys",
+      "source_fingerprint": "2678ff3ef6f94d216140411f888d0f16c624a1916c3e3213eef1513435999c3c",
+      "count": 1
+    },
+    {
+      "rule_id": "missing-enum-map-key",
+      "path": "compile/facet_mutation_internal_test.go",
+      "message_key": "missing-keys",
+      "source_fingerprint": "bc808bc6f716921c780339856733c00b3386df520a6852ffb9a6f4ea1491d1d3",
+      "count": 1
+    },
+    {
+      "rule_id": "missing-enum-switch-case",
+      "path": "compile/facets.go",
+      "message_key": "missing-cases",
+      "source_fingerprint": "0581226b702ea8a4ba1b5545ba641f028dfd8a37f5c38773c4439441d40bd4d2",
+      "count": 1
+    },
+    {
+      "rule_id": "missing-enum-switch-case",
+      "path": "compile/facets.go",
+      "message_key": "missing-cases",
+      "source_fingerprint": "14ae8b077cf9653ed7c7d4023644a333e291f31b28295562cf0216eb9c9fadd7",
+      "count": 2
+    },
+    {
+      "rule_id": "missing-enum-switch-case",
+      "path": "compile/facets.go",
+      "message_key": "missing-cases",
+      "source_fingerprint": "3c58126017eafeeb3f5e53e5a95278758af2e8f3c40d4a227d0e26e84dddb850",
+      "count": 1
+    },
+    {
+      "rule_id": "missing-enum-switch-case",
+      "path": "compile/facets.go",
+      "message_key": "missing-cases",
+      "source_fingerprint": "6932c879cf4ad9df093037191b43e078f1f2acd012b2ed79c36ea2f3e0c8c0de",
+      "count": 1
+    },
+    {
+      "rule_id": "missing-enum-switch-case",
+      "path": "compile/facets.go",
+      "message_key": "missing-cases",
+      "source_fingerprint": "7feaea30b55983167806b735f0a9638549e2b2e5f84671617e1d6d3f0cb15cb5",
+      "count": 1
+    },
+    {
+      "rule_id": "missing-enum-switch-case",
+      "path": "compile/facets.go",
+      "message_key": "missing-cases",
+      "source_fingerprint": "9eda58d4d727c54957e4b03c1963c9688beb3cb43bec5da5e2e536d4617692e4",
+      "count": 1
+    },
+    {
+      "rule_id": "missing-enum-switch-case",
+      "path": "compile/facets.go",
+      "message_key": "missing-cases",
+      "source_fingerprint": "a2db82180e4b7224b06eabcbe2cd13e75cbd99c3a10aa6d0c0370ba4a284544a",
+      "count": 1
+    },
+    {
+      "rule_id": "missing-enum-switch-case",
+      "path": "compile/facets.go",
+      "message_key": "missing-cases",
+      "source_fingerprint": "c914d04d465696a47d6c5dc046ff20a05fb2360e34904bc28478542983cdcc7e",
+      "count": 2
+    },
+    {
+      "rule_id": "missing-enum-switch-case",
+      "path": "compile/facets.go",
+      "message_key": "missing-cases",
+      "source_fingerprint": "f11092b8b4520581e1d0e28ce4e7131a070dcc78a217a610509bfcdac0f7b50c",
+      "count": 2
+    },
+    {
+      "rule_id": "missing-enum-switch-case",
+      "path": "compile/facets.go",
+      "message_key": "missing-cases",
+      "source_fingerprint": "f318a88b593b776b66799c88c9bb3c669bdae7ea7db305915011965f03047c5a",
+      "count": 1
+    },
+    {
+      "rule_id": "nil-flow",
+      "path": "compile/restriction_internal_test.go",
+      "message_key": "nil-field-access",
+      "source_fingerprint": "bb59d9976eed76095c863f0db88ce1e20474135298f9858a82d0dabf9707ef31",
+      "count": 2
+    },
+    {
+      "rule_id": "nil-flow",
+      "path": "compile/restriction_internal_test.go",
+      "message_key": "nil-field-access",
+      "source_fingerprint": "e33350351ece2b360e8e051b80a3137951eb3575a1b4d8ae01b3651a2f96ec05",
+      "count": 3
+    },
+    {
+      "rule_id": "nil-flow",
+      "path": "compile/restriction_internal_test.go",
+      "message_key": "nil-field-access",
+      "source_fingerprint": "f232f2348c6104d43a1094b554451e8716d8223d38870d82e1488744be4ae3ac",
+      "count": 2
+    },
+    {
+      "rule_id": "nil-flow",
+      "path": "datatype/pattern.go",
+      "message_key": "nil-field-access",
+      "source_fingerprint": "30c096ad445a1c0faf57b99f79bb845e5e107da52d3d2b58295addeacce7cf49",
+      "count": 1
+    },
+    {
+      "rule_id": "regexp-compile-in-loop",
+      "path": "datatype/pattern_admission_test.go",
+      "message_key": "regexp-compile-in-loop",
+      "source_fingerprint": "3876ee627322620434470f8b8666c12181caa6b46f691154dcec57fee2bcf7aa",
+      "count": 1
+    },
+    {
+      "rule_id": "regexp-compile-in-loop",
+      "path": "datatype/pattern_admission_test.go",
+      "message_key": "regexp-compile-in-loop",
+      "source_fingerprint": "e3eeaae521a21a33efe204d270a8ebbdb0b073e4385feff264dd6912f7fbabc8",
+      "count": 1
+    },
+    {
+      "rule_id": "sentinel-error-comparison",
+      "path": "internal/errsafe/error.go",
+      "message_key": "sentinel-comparison",
+      "source_fingerprint": "b580f36733e2b0d2a0bddbe62f490dca2cac6a9142e7848016f7bca0e10905db",
+      "count": 1
+    },
+    {
+      "rule_id": "sentinel-error-comparison",
+      "path": "internal/errsafe/error.go",
+      "message_key": "sentinel-comparison",
+      "source_fingerprint": "bfd4a7300a24e1d6ca60913f892fdd75f340819a4544c5ebf8ba08f1ee796b3b",
+      "count": 1
+    },
+    {
+      "rule_id": "missing-enum-switch-case",
+      "path": "parse.go",
+      "message_key": "missing-cases",
+      "source_fingerprint": "232b7e5e1eb03af5bf23e808775f98be967cc66cf54cbdff8e14630059b8ec49",
+      "count": 1
+    },
+    {
+      "rule_id": "sentinel-error-comparison",
+      "path": "parse.go",
+      "message_key": "sentinel-comparison",
+      "source_fingerprint": "d08b6c7c64f20dac602e7a3855350f4b36bcc567cac5c88762a8ff93a9a8edc0",
+      "count": 1
+    },
+    {
+      "rule_id": "defer-in-loop",
+      "path": "parse_lifecycle_internal_test.go",
+      "message_key": "defer-in-loop",
+      "source_fingerprint": "281d961a1762b30abe14d2ef4cf242475dec0c5ee166b5b026459ce91010c7d4",
+      "count": 1
+    },
+    {
+      "rule_id": "missing-enum-switch-case",
+      "path": "serialize_limits.go",
+      "message_key": "missing-cases",
+      "source_fingerprint": "2be9d5d04d3c2c0f54d638e78aa9e429ded8ed5f8efec3ff848dddb043efd139",
+      "count": 1
+    },
+    {
+      "rule_id": "nil-flow",
+      "path": "validate/cancellation_internal_test.go",
+      "message_key": "nil-field-access",
+      "source_fingerprint": "8f3790467fe89ed1de8e939fb4291f2220bd14a2f66e495e4185e0f7cb1d1988",
+      "count": 4
+    },
+    {
+      "rule_id": "missing-enum-switch-case",
+      "path": "validate/validate.go",
+      "message_key": "missing-cases",
+      "source_fingerprint": "3fcd6a170337cae5546759dffdbff09138e4f7f823e8e15f9850e6ed92ad2104",
+      "count": 2
+    },
+    {
+      "rule_id": "missing-enum-switch-case",
+      "path": "validate/validate.go",
+      "message_key": "missing-cases",
+      "source_fingerprint": "517c55eda2d8a1b6dab09dc3d84211428facf7e26dc9c5cd038e270e4292a4b8",
+      "count": 1
+    },
+    {
+      "rule_id": "missing-enum-switch-case",
+      "path": "validate/validate.go",
+      "message_key": "missing-cases",
+      "source_fingerprint": "54098e50623060a311fa386e265cabc64ddd0beff7d8f58b45d455007e531373",
+      "count": 1
+    },
+    {
+      "rule_id": "missing-enum-switch-case",
+      "path": "validate/validate.go",
+      "message_key": "missing-cases",
+      "source_fingerprint": "5d00b3a8d22c9d3dac177f9003f1973adcfc759bb3d6cdf6d5bafffab112cfb7",
+      "count": 1
+    },
+    {
+      "rule_id": "missing-enum-switch-case",
+      "path": "validate/validate.go",
+      "message_key": "missing-cases",
+      "source_fingerprint": "618a70e513542d41b7b7a78146c05fd34bf5f79276d45d0ac60b1c573d1fa30a",
+      "count": 1
+    },
+    {
+      "rule_id": "missing-enum-switch-case",
+      "path": "validate/validate.go",
+      "message_key": "missing-cases",
+      "source_fingerprint": "a3cda35b3ad51a10c4cd42ff83036bf3edc8ee242c989b65faa79690ddf94f35",
+      "count": 1
+    },
+    {
+      "rule_id": "missing-enum-switch-case",
+      "path": "validate/validate.go",
+      "message_key": "missing-cases",
+      "source_fingerprint": "aff05929cb3937ebb28d6684f6f9a859f951e1f6ab37bac812ec8f7166a0588d",
+      "count": 2
+    },
+    {
+      "rule_id": "missing-enum-switch-case",
+      "path": "validate/validate.go",
+      "message_key": "missing-cases",
+      "source_fingerprint": "b2b00ac0f0bce137958044873d2bc715d62b084dbb0de292431b77947ed2fde6",
+      "count": 1
+    },
+    {
+      "rule_id": "missing-enum-switch-case",
+      "path": "validate/validate.go",
+      "message_key": "missing-cases",
+      "source_fingerprint": "cef096e357ce28ea234d82c0072578b3d300269710e6f4024ccb7b301781b9dc",
+      "count": 1
+    },
+    {
+      "rule_id": "missing-enum-switch-case",
+      "path": "validate/validate.go",
+      "message_key": "missing-cases",
+      "source_fingerprint": "d4416817c4248963477ba255c302b5c46ad0966e025be95117974cf146dedb00",
+      "count": 1
+    },
+    {
+      "rule_id": "missing-enum-switch-case",
+      "path": "validate/validate.go",
+      "message_key": "missing-cases",
+      "source_fingerprint": "d8beccadb138f029fc9ea74a786f28e12249806b9d9e0b8579565d2cb55a803b",
+      "count": 2
+    },
+    {
+      "rule_id": "missing-enum-switch-case",
+      "path": "validate/validate.go",
+      "message_key": "missing-cases",
+      "source_fingerprint": "fde3937d3629ee6110b74e39354b55cc6b94bd3d95c03888b99ad33769b117d8",
+      "count": 1
+    },
+    {
+      "rule_id": "nil-flow",
+      "path": "validate/validate.go",
+      "message_key": "nil-map-write",
+      "source_fingerprint": "317cee06f5a2ec746ef475e88e443fab852796cf597ade5108d27a560b1f5861",
+      "count": 2
+    },
+    {
+      "rule_id": "nil-flow",
+      "path": "xsdtest/xsts.go",
+      "message_key": "nil-dereference",
+      "source_fingerprint": "0cad55353d8128335e65698ee3b6814672a0badf532792e5d15676250397b5a4",
+      "count": 3
+    }
+  ]
+}
