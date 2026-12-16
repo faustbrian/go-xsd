@@ -153,20 +153,13 @@
       "path": "compile/restriction_internal_test.go",
       "message_key": "nil-field-access",
       "source_fingerprint": "bb59d9976eed76095c863f0db88ce1e20474135298f9858a82d0dabf9707ef31",
-      "count": 2
+      "count": 1
     },
     {
       "rule_id": "nil-flow",
       "path": "compile/restriction_internal_test.go",
       "message_key": "nil-field-access",
       "source_fingerprint": "e33350351ece2b360e8e051b80a3137951eb3575a1b4d8ae01b3651a2f96ec05",
-      "count": 3
-    },
-    {
-      "rule_id": "nil-flow",
-      "path": "compile/restriction_internal_test.go",
-      "message_key": "nil-field-access",
-      "source_fingerprint": "f232f2348c6104d43a1094b554451e8716d8223d38870d82e1488744be4ae3ac",
       "count": 2
     },
     {
