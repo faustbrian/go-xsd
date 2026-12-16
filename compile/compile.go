@@ -2087,8 +2087,8 @@ type namespaceConstraint struct {
 // namespace of the schema that declared the wildcard.
 func wildcardConstraint(wildcard *xsd.Wildcard) namespaceConstraint {
 	constraint := namespaceConstraint{members: []string{}}
-	for _, token := range wildcard.Namespaces {
-		switch token {
+	for _, entry := range wildcard.Namespaces {
+		switch entry {
 		case "##any":
 			return namespaceConstraint{any: true}
 		case "##other":
@@ -2098,7 +2098,7 @@ func wildcardConstraint(wildcard *xsd.Wildcard) namespaceConstraint {
 		case "##targetNamespace":
 			constraint.members = appendMember(constraint.members, wildcard.TargetNamespace)
 		default:
-			constraint.members = appendMember(constraint.members, token)
+			constraint.members = appendMember(constraint.members, entry)
 		}
 	}
 	return constraint
@@ -4864,15 +4864,15 @@ func resolveWildcard(wildcard *xsd.Wildcard, namespace string) *xsd.Wildcard {
 	resolved := *wildcard
 	resolved.TargetNamespace = namespace
 	resolved.Namespaces = make([]string, 0, len(wildcard.Namespaces))
-	for _, token := range wildcard.Namespaces {
-		if token == "##targetNamespace" {
-			token = namespace
-			if token == "" {
-				token = "##local"
+	for _, entry := range wildcard.Namespaces {
+		if entry == "##targetNamespace" {
+			entry = namespace
+			if entry == "" {
+				entry = "##local"
 			}
 		}
-		if !slices.Contains(resolved.Namespaces, token) {
-			resolved.Namespaces = append(resolved.Namespaces, token)
+		if !slices.Contains(resolved.Namespaces, entry) {
+			resolved.Namespaces = append(resolved.Namespaces, entry)
 		}
 	}
 	return &resolved
