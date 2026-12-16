@@ -14,7 +14,7 @@ DECL-001	Implement element declarations	Structures 3.3	implemented	components_te
 DECL-002	Implement attribute declarations and uses	Structures 3.2 and 3.5	implemented	components_test.go compile/value_constraint_internal_test.go particles_test.go
 DECL-003	Implement model and attribute groups	Structures 3.6 through 3.8	implemented	compile/expand_groups_internal_test.go compile/restriction_internal_test.go validate/validate_test.go
 PART-001	Implement particles and occurrence constraints	Structures 3.9	implemented	particles_test.go compile/model_group_internal_test.go validate/model_matching_internal_test.go
-PART-002	Implement wildcards	Structures 3.10	implemented	compile/restriction_internal_test.go validate/validate_test.go
+PART-002	Implement wildcards	Structures 3.10	implemented	compile/restriction_internal_test.go validate/validate_test.go compile/wildcard_namespace_semantics_test.go compile/namespace_constraint_internal_test.go
 PART-003	Enforce unique particle attribution	Structures 3.8.6	implemented	compile/compile_test.go compile/model_group_internal_test.go
 IDENT-001	Implement unique key and keyref	Structures 3.11	implemented	identity_test.go compile/component_validation_internal_test.go validate/identity_internal_test.go
 IDENT-002	Implement the identity-constraint XPath subset	Structures 3.11.6	implemented	identity_xpath_test.go compile/accessor_internal_test.go validate/validate_test.go

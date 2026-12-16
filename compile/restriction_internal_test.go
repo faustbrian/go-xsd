@@ -169,7 +169,7 @@ func TestAttributeRestrictionRules(t *testing.T) {
 		})
 	}
 	qualified := xsd.AttributeUse{Name: "extra", Namespace: "urn:test", Type: stringType}
-	targetWildcard := &xsd.Wildcard{Namespaces: []string{"##targetNamespace"}}
+	targetWildcard := &xsd.Wildcard{Namespaces: []string{"##targetNamespace"}, TargetNamespace: "urn:test"}
 	if !state.attributesRestrictContext(
 		[]xsd.AttributeUse{qualified},
 		nil,
@@ -355,29 +355,38 @@ func TestElementTermRestrictionRules(t *testing.T) {
 	}
 }
 
+func mustIntersectWildcards(t *testing.T, left, right *xsd.Wildcard) *xsd.Wildcard {
+	t.Helper()
+	got, err := intersectWildcards(left, right)
+	if err != nil {
+		t.Fatalf("intersectWildcards() error = %v", err)
+	}
+	return got
+}
+
 func TestWildcardSetOperationsAndOverlap(t *testing.T) {
 	t.Parallel()
 
 	strictAny := &xsd.Wildcard{Namespaces: []string{"##any"}, ProcessContents: xsd.ProcessStrict}
 	laxA := &xsd.Wildcard{Namespaces: []string{"urn:a"}, ProcessContents: xsd.ProcessLax}
 	skipAB := &xsd.Wildcard{Namespaces: []string{"urn:a", "urn:b"}, ProcessContents: xsd.ProcessSkip}
-	if got := intersectWildcards(strictAny, laxA); got.ProcessContents != xsd.ProcessLax || len(got.Namespaces) != 1 {
-		t.Fatalf("intersectWildcards(any, a) = %#v", got)
+	if got := mustIntersectWildcards(t, strictAny, laxA); got.ProcessContents != xsd.ProcessLax || len(got.Namespaces) != 1 {
+		t.Fatalf("mustIntersectWildcards(t, any, a) = %#v", got)
 	}
-	if got := intersectWildcards(laxA, strictAny); got.ProcessContents != xsd.ProcessLax || len(got.Namespaces) != 1 {
-		t.Fatalf("intersectWildcards(a, any) = %#v", got)
+	if got := mustIntersectWildcards(t, laxA, strictAny); got.ProcessContents != xsd.ProcessLax || len(got.Namespaces) != 1 {
+		t.Fatalf("mustIntersectWildcards(t, a, any) = %#v", got)
 	}
-	if got := intersectWildcards(laxA, &xsd.Wildcard{Namespaces: []string{"urn:b"}}); got == nil ||
+	if got := mustIntersectWildcards(t, laxA, &xsd.Wildcard{Namespaces: []string{"urn:b"}}); got == nil ||
 		len(got.Namespaces) != 0 || got.ProcessContents != xsd.ProcessLax {
 		t.Fatalf("disjoint intersection = %#v, want an empty lax wildcard", got)
 	}
-	if got := intersectWildcards(
-		intersectWildcards(laxA, &xsd.Wildcard{Namespaces: []string{"urn:b"}}),
+	if got := mustIntersectWildcards(t,
+		mustIntersectWildcards(t, laxA, &xsd.Wildcard{Namespaces: []string{"urn:b"}}),
 		skipAB,
 	); got == nil || len(got.Namespaces) != 0 {
 		t.Fatalf("intersection with an empty wildcard = %#v, want an empty wildcard", got)
 	}
-	if got := intersectWildcards(skipAB, laxA); len(got.Namespaces) != 1 || got.ProcessContents != xsd.ProcessLax {
+	if got := mustIntersectWildcards(t, skipAB, laxA); len(got.Namespaces) != 1 || got.ProcessContents != xsd.ProcessLax {
 		t.Fatalf("intersection = %#v", got)
 	}
 	if got := unionWildcards(strictAny, laxA); !wildcardHas(got, "##any") || got.ProcessContents != xsd.ProcessLax {
@@ -470,7 +479,13 @@ func TestWildcardRestrictionAndNamespaceRules(t *testing.T) {
 		test := test
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
-			if got := wildcardAllows(test.wildcard, test.namespace, target); got != test.want {
+			allowed := test.wildcard
+			if allowed != nil {
+				copied := *allowed
+				copied.TargetNamespace = target
+				allowed = &copied
+			}
+			if got := wildcardAllows(allowed, test.namespace); got != test.want {
 				t.Fatalf("wildcardAllows() = %t, want %t", got, test.want)
 			}
 		})
