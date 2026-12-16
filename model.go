@@ -384,21 +384,23 @@ const (
 type Wildcard struct {
 	// ID preserves the optional lexical schema id attribute.
 	ID string
-	// Namespaces retains wildcard namespace tokens such as ##any, not prefix
-	// bindings. A non-nil Wildcard with no Namespaces admits no namespace: the
-	// compiler produces it when attribute wildcard namespace lists have no
-	// token in common, as XSD 1.0 §3.10.6 defines. It is not the same as a nil
-	// wildcard, which is absent.
+	// Namespaces retains wildcard namespace tokens: ##any, ##other, ##local,
+	// ##targetNamespace or namespace names, not prefix bindings. Compiled
+	// components no longer contain ##targetNamespace; compilation resolves it
+	// to TargetNamespace, or to ##local when that is empty. A non-nil Wildcard
+	// with no Namespaces admits no namespace: the compiler produces it when an
+	// attribute wildcard intersection, as XSD 1.0 §3.10.6 defines, is the
+	// empty set. It is not the same as a nil wildcard, which is absent.
 	Namespaces []string
 	// ProcessContents selects strict, lax or skip processing for matched content.
 	ProcessContents ProcessContents
 	// Annotation is optional annotation content; nil means absent.
 	Annotation *Annotation
 	// TargetNamespace is the effective target namespace of the schema
-	// document that declared the wildcard, empty when it has none. ##other
+	// document that declared the wildcard, empty when it has none; ##other
 	// is not(this namespace), as XSD 1.0 §3.10.2 defines. Compilation sets
-	// it and resolves ##targetNamespace to it, or to ##local when empty;
-	// parsing leaves it empty.
+	// it, and parsing leaves it empty. A compiled ##any wildcard built by
+	// union during extension also leaves it empty, since ##any ignores it.
 	TargetNamespace string
 }
 

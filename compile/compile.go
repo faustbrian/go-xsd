@@ -1040,7 +1040,7 @@ func (s *compileState) expandGroups() error {
 				if wildcardSeen {
 					wildcard, err := intersectWildcards(typeDefinition.AttributeWildcard, group.Wildcard, s)
 					if err != nil {
-						return fmt.Errorf("complex type {%s}%s: %w", name.Namespace, name.Local, err)
+						return wildcardIntersectionFailure("complex type", name, err)
 					}
 					typeDefinition.AttributeWildcard = wildcard
 				} else {
@@ -1161,7 +1161,7 @@ func (s *compileState) expandAttributeGroup(
 			if wildcardSeen {
 				wildcard, err := intersectWildcards(group.Wildcard, referenced.Wildcard, s)
 				if err != nil {
-					return xsd.AttributeGroup{}, fmt.Errorf("attribute group {%s}%s: %w", name.Namespace, name.Local, err)
+					return xsd.AttributeGroup{}, wildcardIntersectionFailure("attribute group", name, err)
 				}
 				group.Wildcard = wildcard
 			} else {
@@ -1230,7 +1230,11 @@ func (s *compileState) compileElementAnonymousType(element *xsd.Element, namespa
 	}
 	typeDefinition := cloneComplexType(*element.InlineComplexType, s)
 	if err := s.expandAnonymousComplexType(&typeDefinition); err != nil {
-		return err
+		owner := xsd.QName{Namespace: element.Namespace, Local: element.Name}
+		if element.Ref.Local != "" {
+			owner = element.Ref
+		}
+		return wildcardIntersectionFailure("anonymous complex type of element", owner, err)
 	}
 	if err := s.compileAnonymousTypesInGroup(typeDefinition.Content, namespace); err != nil {
 		return err
@@ -1265,7 +1269,7 @@ func (s *compileState) expandAnonymousComplexType(typeDefinition *xsd.ComplexTyp
 			case typeDefinition.AttributeWildcard != nil:
 				wildcard, err := intersectWildcards(typeDefinition.AttributeWildcard, group.Wildcard, s)
 				if err != nil {
-					return fmt.Errorf("anonymous complex type: %w", err)
+					return err
 				}
 				typeDefinition.AttributeWildcard = wildcard
 			default:
@@ -2216,11 +2220,18 @@ func (constraint namespaceConstraint) subsetOf(super namespaceConstraint) bool {
 }
 
 // errWildcardNotExpressible reports cos-aw-intersect clause 5, which XSD 1.0
-// §3.4.6 and §3.6.6 make a schema error.
-var errWildcardNotExpressible = fmt.Errorf(
-	"%w: attribute wildcard intersection is not expressible",
-	ErrInvalidComponent,
-)
+// src-ct.4 (§3.4.3) and src-attribute_group.2 (§3.6.3) make a schema error.
+// Callers name the owning component with wildcardIntersectionFailure.
+var errWildcardNotExpressible = errors.New("attribute wildcard intersection is not expressible")
+
+// wildcardIntersectionFailure names the component whose attribute wildcards
+// do not intersect, in invalidComponent's format, and passes other errors on.
+func wildcardIntersectionFailure(kind string, name xsd.QName, err error) error {
+	if errors.Is(err, errWildcardNotExpressible) {
+		return invalidComponent(kind, name, errWildcardNotExpressible.Error())
+	}
+	return err
+}
 
 func intersectWildcards(left, right *xsd.Wildcard, owner ...*compileState) (*xsd.Wildcard, error) {
 	if err := compileOwnerError(owner); err != nil {
@@ -2244,7 +2255,18 @@ func intersectWildcards(left, right *xsd.Wildcard, owner ...*compileState) (*xsd
 	case wildcardConstraint(right).any:
 		processContents = left.ProcessContents
 	}
-	return constraint.wildcard(left.TargetNamespace, processContents), nil
+	// The result keeps the local wildcard's id and annotation, as XSD 1.0
+	// §3.4.2 clause 2.2.1 gives the complete wildcard the local {annotation}.
+	// Callers pass the local or accumulated wildcard first; when it is ##any,
+	// the other operand's are kept, as earlier releases did.
+	source := left
+	if wildcardConstraint(left).any && !wildcardConstraint(right).any {
+		source = right
+	}
+	result := constraint.wildcard(left.TargetNamespace, processContents)
+	result.ID = source.ID
+	result.Annotation = cloneAnnotation(source.Annotation, owner...)
+	return result, nil
 }
 
 func unionWildcards(left, right *xsd.Wildcard, owner ...*compileState) *xsd.Wildcard {

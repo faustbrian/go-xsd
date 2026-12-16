@@ -21,6 +21,24 @@ const importedWildcardSchema = `<xs:schema
  xmlns:xs="http://www.w3.org/2001/XMLSchema"
  targetNamespace="urn:imp">
  <xs:attributeGroup name="Other"><xs:anyAttribute namespace="##other" processContents="skip"/></xs:attributeGroup>
+ <xs:group name="AnyOther">
+  <xs:sequence><xs:any namespace="##other" processContents="skip"/></xs:sequence>
+ </xs:group>
+ <xs:complexType name="OtherBase">
+  <xs:anyAttribute namespace="##other" processContents="skip"/>
+ </xs:complexType>
+ <xs:complexType name="OpenBase">
+  <xs:sequence>
+   <xs:any namespace="##other" processContents="lax" minOccurs="0" maxOccurs="unbounded"/>
+  </xs:sequence>
+ </xs:complexType>
+</xs:schema>`
+
+// chameleonWildcardSchema has no target namespace, so including it adopts
+// urn:test and its ##targetNamespace resolves to urn:test.
+const chameleonWildcardSchema = `<xs:schema
+ xmlns:xs="http://www.w3.org/2001/XMLSchema">
+ <xs:attributeGroup name="ChameleonOwn"><xs:anyAttribute namespace="##targetNamespace" processContents="skip"/></xs:attributeGroup>
 </xs:schema>`
 
 const noNamespaceWildcardSchema = `<xs:schema
@@ -36,6 +54,7 @@ func compileWildcardSchema(t *testing.T, components string) (*compile.Set, error
 	resolver, err := resolve.NewMemory(map[string][]byte{
 		"https://example.test/imp.xsd":  []byte(importedWildcardSchema),
 		"https://example.test/none.xsd": []byte(noNamespaceWildcardSchema),
+		"https://example.test/cham.xsd": []byte(chameleonWildcardSchema),
 	})
 	if err != nil {
 		t.Fatalf("NewMemory() error = %v", err)
@@ -54,6 +73,7 @@ func compileWildcardSchema(t *testing.T, components string) (*compile.Set, error
  elementFormDefault="qualified">
  <xs:import namespace="urn:imp" schemaLocation="imp.xsd"/>
  <xs:import schemaLocation="none.xsd"/>
+ <xs:include schemaLocation="cham.xsd"/>
  <xs:attributeGroup name="OtherTest"><xs:anyAttribute namespace="##other" processContents="skip"/></xs:attributeGroup>
  <xs:attributeGroup name="X"><xs:anyAttribute namespace="urn:x" processContents="skip"/></xs:attributeGroup>
  <xs:attributeGroup name="Own"><xs:anyAttribute namespace="##targetNamespace" processContents="skip"/></xs:attributeGroup>` +
@@ -137,15 +157,14 @@ func TestOtherIntersectedWithOtherOfAnotherTargetNamespaceIsNotExpressible(t *te
 	t.Parallel()
 
 	// cos-aw-intersect clause 5: not(urn:test) ∩ not(urn:imp) is not
-	// expressible, which §3.4.6 Complex Type Definition Representation OK
-	// clause 4 makes a schema error.
+	// expressible, which src-ct.4 (§3.4.3) makes a schema error.
 	_, err := compileWildcardSchema(t, `
  <xs:complexType name="TwoOthers">
   <xs:attributeGroup ref="imp:Other"/>
   <xs:anyAttribute namespace="##other" processContents="skip"/>
  </xs:complexType>`)
 	if !errors.Is(err, compile.ErrInvalidComponent) ||
-		!errorChainContains(err, "attribute wildcard intersection is not expressible") {
+		!errorChainContains(err, "complex type {urn:test}TwoOthers: attribute wildcard intersection is not expressible") {
 		t.Fatalf("Compile(##other in two target namespaces) error = %v, want a not-expressible wildcard error", err)
 	}
 }
@@ -228,5 +247,170 @@ func TestRestrictionOfOtherFollowsWildcardSubset(t *testing.T) {
 				t.Fatalf("Compile(restriction to %s) error = %v, want an invalid wildcard restriction", test.derived, err)
 			}
 		})
+	}
+}
+
+func TestNotAbsentAloneAllowsTheReferencingTypesNamespace(t *testing.T) {
+	t.Parallel()
+
+	// §3.10.2: the no-namespace schema's ##other is not(absent), so an
+	// attribute in the referencing type's own urn:test is allowed.
+	set := mustCompileWildcardSchema(t, `
+ <xs:complexType name="NotAbsentOnly">
+  <xs:attributeGroup ref="NotAbsent"/>
+ </xs:complexType>
+ <xs:element name="notAbsentOnly" type="t:NotAbsentOnly"/>`)
+	assertAttributeNamespaces(t, set, "notAbsentOnly", []string{"urn:test", "urn:x"}, nil)
+}
+
+func TestNotAbsentFirstIntersectedWithOtherKeepsTheNamespaceNegation(t *testing.T) {
+	t.Parallel()
+
+	// cos-aw-intersect clause 6 with not(absent) as the first operand: the
+	// group's first reference supplies not(absent), the second not(urn:test).
+	set := mustCompileWildcardSchema(t, `
+ <xs:attributeGroup name="NotAbsentThenOther">
+  <xs:attributeGroup ref="NotAbsent"/>
+  <xs:attributeGroup ref="t:OtherTest"/>
+ </xs:attributeGroup>
+ <xs:complexType name="ReversedNegations">
+  <xs:attributeGroup ref="t:NotAbsentThenOther"/>
+ </xs:complexType>
+ <xs:element name="reversedNegations" type="t:ReversedNegations"/>`)
+	assertAttributeNamespaces(t, set, "reversedNegations", []string{"urn:x"}, []string{"urn:test"})
+}
+
+func TestImportedModelGroupOtherAllowsTheImportersNamespace(t *testing.T) {
+	t.Parallel()
+
+	// §3.10.2 and §3.10.4: the imported group's xs:any ##other is not(urn:imp).
+	set := mustCompileWildcardSchema(t, `
+ <xs:complexType name="UsesImportedGroup">
+  <xs:group ref="imp:AnyOther"/>
+ </xs:complexType>
+ <xs:element name="usesImportedGroup" type="t:UsesImportedGroup"/>`)
+	validator, err := validate.New(set, validate.Options{})
+	if err != nil {
+		t.Fatalf("validate.New() error = %v", err)
+	}
+	for _, test := range []struct {
+		child string
+		valid bool
+	}{
+		{child: `<t:item/>`, valid: true},
+		{child: `<x:item xmlns:x="urn:x"/>`, valid: true},
+		{child: `<i:item xmlns:i="urn:imp"/>`, valid: false},
+	} {
+		result, err := validator.Validate(context.Background(),
+			[]byte(`<t:usesImportedGroup xmlns:t="urn:test">`+test.child+`</t:usesImportedGroup>`))
+		if err != nil || result.Valid != test.valid {
+			t.Fatalf("Validate(%s) = %#v, %v; want valid %t", test.child, result, err, test.valid)
+		}
+	}
+}
+
+func TestChameleonTargetNamespaceTokenAdoptsTheIncludingNamespace(t *testing.T) {
+	t.Parallel()
+
+	// A chameleon include adopts urn:test, so its ##targetNamespace is
+	// urn:test rather than absent.
+	set := mustCompileWildcardSchema(t, `
+ <xs:complexType name="UsesChameleon">
+  <xs:attributeGroup ref="t:ChameleonOwn"/>
+ </xs:complexType>
+ <xs:element name="usesChameleon" type="t:UsesChameleon"/>`)
+	assertAttributeNamespaces(t, set, "usesChameleon", []string{"urn:test"}, []string{"urn:x"})
+}
+
+func TestIntersectionKeepsTheLocalWildcardIdentity(t *testing.T) {
+	t.Parallel()
+
+	// §3.4.2 clause 2.2.1 gives the complete wildcard the local {annotation};
+	// with a local ##any the group wildcard's id and annotation remain, as in
+	// earlier releases.
+	set := mustCompileWildcardSchema(t, `
+ <xs:attributeGroup name="AnyGroup"><xs:anyAttribute processContents="skip"/></xs:attributeGroup>
+ <xs:attributeGroup name="AnnotatedGroup">
+  <xs:anyAttribute id="group" namespace="urn:x" processContents="skip">
+   <xs:annotation><xs:documentation>group wildcard</xs:documentation></xs:annotation>
+  </xs:anyAttribute>
+ </xs:attributeGroup>
+ <xs:complexType name="LocalAnnotated">
+  <xs:attributeGroup ref="t:AnyGroup"/>
+  <xs:anyAttribute id="local" namespace="urn:x" processContents="skip">
+   <xs:annotation><xs:documentation>local wildcard</xs:documentation></xs:annotation>
+  </xs:anyAttribute>
+ </xs:complexType>
+ <xs:complexType name="GroupAnnotated">
+  <xs:attributeGroup ref="t:AnnotatedGroup"/>
+  <xs:anyAttribute processContents="skip"/>
+ </xs:complexType>`)
+	for _, test := range []struct{ name, id, documentation string }{
+		{name: "LocalAnnotated", id: "local", documentation: "local wildcard"},
+		{name: "GroupAnnotated", id: "group", documentation: "group wildcard"},
+	} {
+		typeDefinition, ok := set.ComplexType(xsd.QName{Namespace: "urn:test", Local: test.name})
+		if !ok || typeDefinition.AttributeWildcard == nil {
+			t.Fatalf("complex type %s = %#v, %t; want an attribute wildcard", test.name, typeDefinition, ok)
+		}
+		wildcard := typeDefinition.AttributeWildcard
+		if wildcard.ID != test.id || wildcard.Annotation == nil ||
+			len(wildcard.Annotation.Documentation) != 1 ||
+			wildcard.Annotation.Documentation[0].Content != test.documentation {
+			t.Fatalf("%s wildcard = %#v, want id %q and its annotation", test.name, wildcard, test.id)
+		}
+	}
+}
+
+func TestOtherRestrictingAnImportedOtherIsRejected(t *testing.T) {
+	t.Parallel()
+
+	// cos-ns-subset clause 2: not(urn:test) is not a subset of not(urn:imp).
+	_, err := compileWildcardSchema(t, `
+ <xs:complexType name="RestrictsImportedOther">
+  <xs:complexContent>
+   <xs:restriction base="imp:OtherBase">
+    <xs:anyAttribute namespace="##other" processContents="skip"/>
+   </xs:restriction>
+  </xs:complexContent>
+ </xs:complexType>`)
+	if !errorChainContains(err, "attribute wildcard is not a valid restriction of its base") {
+		t.Fatalf("Compile(##other restricting an imported ##other) error = %v, want an invalid restriction", err)
+	}
+}
+
+func TestRestrictingAnyToANamespaceSetIsAccepted(t *testing.T) {
+	t.Parallel()
+
+	// cos-ns-subset clause 1: any is a superset of every namespace set.
+	if _, err := compileWildcardSchema(t, `
+ <xs:complexType name="AnyBase"><xs:anyAttribute processContents="skip"/></xs:complexType>
+ <xs:complexType name="RestrictsAny">
+  <xs:complexContent>
+   <xs:restriction base="t:AnyBase">
+    <xs:anyAttribute namespace="urn:a ##local" processContents="skip"/>
+   </xs:restriction>
+  </xs:complexContent>
+ </xs:complexType>`); err != nil {
+		t.Fatalf("Compile(restricting ##any to a set) error = %v, want valid", err)
+	}
+}
+
+func TestExtendingAnImportedOpenContentWithAnImporterElementViolatesUPA(t *testing.T) {
+	t.Parallel()
+
+	// §3.8.6 Unique Particle Attribution: the imported base ends with
+	// xs:any ##other, which is not(urn:imp) and so also matches the appended
+	// urn:test element.
+	_, err := compileWildcardSchema(t, `
+ <xs:complexType name="ExtendsOpenBase">
+  <xs:complexContent>
+   <xs:extension base="imp:OpenBase">
+    <xs:sequence><xs:element name="extra" type="xs:string"/></xs:sequence>
+   </xs:extension>
+  </xs:complexContent>
+ </xs:complexType>`)
+	if !errorChainContains(err, "content model violates unique particle attribution") {
+		t.Fatalf("Compile(extension after an imported ##other wildcard) error = %v, want a UPA violation", err)
 	}
 }

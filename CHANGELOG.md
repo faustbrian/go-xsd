@@ -16,13 +16,28 @@ published major; main follows the v2 module.
 - Intersect attribute wildcards by namespace constraint, as XSD 1.0 §3.10.6
   cos-aw-intersect defines, instead of comparing namespace tokens. `##other`
   intersected with a set now keeps the set minus that namespace and
-  `##local`, `##targetNamespace` matches its resolved namespace, and two
-  `##other` wildcards from different target namespaces are a schema error
-  because their intersection is not expressible. Wildcard restriction follows
-  cos-ns-subset the same way. Validation and particle overlap checks read
-  `##other` against the wildcard's declaring schema, so an imported group's
-  `##other` no longer excludes the referencing type's namespace instead of
-  its own.
+  `##local`, and `##targetNamespace` matches its resolved namespace.
+  Wildcard restriction follows cos-ns-subset, and validation and particle
+  overlap checks read `##other` against the wildcard's declaring schema
+  rather than the type that uses it. The intersection keeps the local
+  wildcard's id and annotation.
+
+  Schemas these rules now reject, as XSD-DEC-004 requires naming:
+  - Two `##other` attribute wildcards from different target namespaces on
+    one type or attribute group; their intersection is not expressible
+    (src-ct.4, src-attribute_group.2).
+  - A `##other` attribute wildcard restricting an imported base's `##other`.
+  - An extension in one namespace that appends its own element after an
+    imported base ending in `xs:any namespace="##other"
+    maxOccurs="unbounded"`. This common extensibility pattern now violates
+    Unique Particle Attribution, because the base's `##other` excludes only
+    the base's namespace and so also matches the appended element.
+
+  Schemas and instances these rules now accept:
+  - Restricting a `##any` or `##other` wildcard to a namespace set that
+    the base allows.
+  - Attributes and elements that an imported or no-namespace schema's
+    `##other` allows in the referencing type's namespace.
 
 - Copy restriction-facet namespace maps and annotation content when adding a
   simple restriction, restoring the builder's owned-input snapshot. Caller or
