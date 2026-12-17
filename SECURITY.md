@@ -11,9 +11,7 @@ Include the affected module and version, impact, reproduction, preconditions,
 and any suggested mitigation. Reports are acknowledged as soon as practical;
 timelines depend on severity and verification.
 
-The shared [vulnerability-management procedure](https://github.com/faustbrian/go-library-tools/blob/main/docs/ecosystem/security/vulnerability-management.md)
-defines severity, acknowledgement and remediation targets, private triage,
-embargo, advisory publication and coordinated affected-module releases.
+Maintainers assess severity, coordinate a fix and publish a GitHub security advisory for confirmed vulnerabilities.
 The maintainer owns repository triage; private case records identify exact
 affected and fixed versions without disclosing reporter data or credentials.
 
