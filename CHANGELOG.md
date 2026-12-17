@@ -5,6 +5,16 @@ published major; main follows the v2 module.
 
 ## Unreleased
 
+### Changed
+
+- Run CI with this repository's own `scripts/check.sh` and standard tools
+  pinned in `tools/go.mod`: `go vet`, race-enabled tests, glippy, govulncheck,
+  gosec, gitleaks and apidiff, plus the XSTS conformance and JAXP
+  interoperability checks and a fuzz smoke. The repository no longer depends
+  on go-library-tools; `.golib.yaml`, `modules.json`, `packages.json`, the
+  Makefiles, the cspell setup, the API export baselines, the mutation baseline
+  document and the `.verification` evidence are removed.
+
 ### Fixed
 
 - Copy restriction-facet namespace maps and annotation content when adding a
