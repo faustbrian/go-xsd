@@ -9,7 +9,7 @@ feature coverage.
 - Go: 1.26.5
 - OS/architecture: macOS, darwin/arm64
 - CPU: Apple M4 Max
-- Command: `make benchmark BENCH_TIME=50ms`
+- Command: `scripts/check-benchmarks.sh 50ms`
 
 | Workload | ns/op | B/op | allocs/op |
 | --- | ---: | ---: | ---: |
@@ -18,11 +18,10 @@ feature coverage.
 | Validate instance | 2,918 | 7,960 | 66 |
 | Marshal schema | 2,822 | 7,896 | 37 |
 
-Each benchmark runs a correctness check before timing. CI records new raw
-results as artifacts but does not apply a timing threshold until repeated
-runner measurements establish variance and an evidence-based budget.
+Each benchmark runs a correctness check before timing. CI does not run
+the benchmarks or apply a timing threshold.
 
-From the repository root, `make -f verification/package.mk benchmark` also
+From the repository root, `scripts/check-benchmarks.sh` also
 runs compile and validation workloads through the JDK
 JAXP reference engine. The comparison uses the same files under
 `testdata/benchmark`; JAXP must accept `valid.xml` and reject `invalid.xml`

@@ -12,8 +12,7 @@ without a major suffix has the separately documented
 
 This model covers the root module, schema parser and model, compiler, datatype
 translation, instance validation, serialization, builders and built-in
-resolvers. It refines the shared
-[ecosystem model](https://github.com/faustbrian/go-library-tools/blob/main/docs/ecosystem/security/threat-model.md).
+resolvers.
 Protect application availability, schema and assessment integrity, resource
 contents and identities, diagnostic data, source, release artifacts and CI
 credentials. Input includes schema/instance bytes, caller-owned trees and

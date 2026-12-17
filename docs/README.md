@@ -1,6 +1,6 @@
 # Documentation
 
-[Repository entry](../README.md) · [Versioned ecosystem](https://github.com/faustbrian/go-library-tools/blob/v1.4.0/docs/ecosystem/README.md)
+[Repository entry](../README.md)
 
 - [Support and conformance](conformance.md)
 - [API guide](api.md)
@@ -37,13 +37,11 @@ support claim.
 - [Datatypes](datatypes.md) — `docs/datatypes.md`
 - [FAQ](faq.md) — `docs/faq.md`
 - [Migration and compatibility](migration.md) — `docs/migration.md`
-- [Mutation baseline](mutation-baseline.md) — `docs/mutation-baseline.md`
 - [Package map](package-map.md) — `docs/package-map.md`
 - [Performance](performance.md) — `docs/performance.md`
 - [Resolution and catalogs](resolution.md) — `docs/resolution.md`
 - [XSD security threat model](security-threat-model-v1.md) — `docs/security-threat-model-v1.md`
 - [Security and limits](security.md) — `docs/security.md`
-- [Source documentation audit](source-documentation-audit.md) — `docs/source-documentation-audit.md`
 - [XML Schema specification decisions](specification-decisions.md) — `docs/specification-decisions.md`
 - [Validation](validation.md) — `docs/validation.md`
 - [WSDL integration](wsdl-integration.md) — `docs/wsdl-integration.md`
