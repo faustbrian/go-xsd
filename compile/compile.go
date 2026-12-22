@@ -2277,8 +2277,9 @@ func (constraint namespaceConstraint) union(other namespaceConstraint) (namespac
 // Callers name the owning component with wildcardIntersectionFailure.
 var errWildcardNotExpressible = errors.New("attribute wildcard intersection is not expressible")
 
-// errWildcardUnionNotExpressible reports cos-aw-union clause 5.3, which XSD
-// 1.0 §3.4.2 makes a schema error for the complete wildcard of an extension.
+// errWildcardUnionNotExpressible reports cos-aw-union clause 5.3. XSD 1.0
+// does not define the complete wildcard of an extension whose union is not
+// expressible (W3C bug 4390); go-xsd rejects it as not expressible.
 var errWildcardUnionNotExpressible = errors.New("attribute wildcard union is not expressible")
 
 // wildcardIntersectionFailure names the component whose attribute wildcards
@@ -2343,22 +2344,6 @@ func unionWildcards(left, right *xsd.Wildcard, owner ...*compileState) (*xsd.Wil
 		return nil, errWildcardUnionNotExpressible
 	}
 	return constraint.wildcard(left.TargetNamespace, weakerProcessContents(left.ProcessContents, right.ProcessContents)), nil
-}
-
-func wildcardHas(wildcard *xsd.Wildcard, namespace string, owner ...*compileState) bool {
-	if err := compileOwnerError(owner); err != nil {
-		return false
-	}
-
-	for _, candidate := range wildcard.Namespaces {
-		if err := compileOwnerError(owner); err != nil {
-			return false
-		}
-		if candidate == namespace {
-			return true
-		}
-	}
-	return false
 }
 
 func strongerProcessContents(left, right xsd.ProcessContents) xsd.ProcessContents {

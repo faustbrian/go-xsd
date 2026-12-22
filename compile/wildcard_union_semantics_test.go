@@ -147,3 +147,23 @@ func TestAnonymousExtensionNamesItsElementWhenTheUnionIsNotExpressible(t *testin
 		t.Fatalf("Compile(anonymous ##other ∪ {absent}) error = %v, want a not-expressible wildcard union error", err)
 	}
 }
+
+func TestRestrictingTheUnionOfTwoOthersWithOtherIsRejected(t *testing.T) {
+	t.Parallel()
+
+	// Clause 4 makes TwoOthers not(absent), where earlier releases kept
+	// not(urn:test). cos-ns-subset clause 2 then rejects not(urn:test) as a
+	// restriction of it.
+	_, err := compileWildcardSchema(t, wildcardUnionBases+
+		extendWildcard("TwoOthers", "OtherBase", `<xs:attributeGroup ref="imp:Other"/>`)+`
+ <xs:complexType name="RestrictsTwoOthers">
+  <xs:complexContent>
+   <xs:restriction base="t:TwoOthers">
+    <xs:anyAttribute namespace="##other" processContents="skip"/>
+   </xs:restriction>
+  </xs:complexContent>
+ </xs:complexType>`)
+	if !errorChainContains(err, "attribute wildcard is not a valid restriction of its base") {
+		t.Fatalf("Compile(##other restricting not(absent)) error = %v, want an invalid restriction", err)
+	}
+}

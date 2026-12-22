@@ -26,6 +26,22 @@ published major; main follows the v2 module.
   5.3 makes not expressible, `##other` with a set that holds `##local` but
   not the other wildcard's target namespace, is a schema error named after
   the complex type or element.
+
+  Schemas and instances these rules now accept:
+  - Extensions whose base wildcard is `##other` and whose own wildcard lists
+    namespaces, which failed to compile before.
+  - An undeclared attribute in the type's own namespace on a type whose base
+    has `##other` in `urn:test` and that extends it with an attribute group
+    whose `##other` is declared in another namespace, such as `urn:imp`.
+    Clause 4 makes the union not(absent), where earlier releases kept
+    not(`urn:test`) and rejected that attribute.
+
+  Schemas these rules now reject:
+  - A restriction of such a type with `anyAttribute namespace="##other"`.
+    Its not(`urn:test`) is not a subset of the base's not(absent), so it
+    fails with "attribute wildcard is not a valid restriction of its base".
+  - An extension whose union clause 5.3 makes not expressible, described
+    above.
 - Copy restriction-facet namespace maps and annotation content when adding a
   simple restriction, restoring the builder's owned-input snapshot. Caller or
   returned-document mutations no longer change later builds. Trusted finite
