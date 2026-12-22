@@ -5,6 +5,23 @@ published major; main follows the v2 module.
 
 ## Unreleased
 
+### Fixed
+
+- Copy restriction-facet namespace maps and annotation content when adding a
+  simple restriction, restoring the builder's owned-input snapshot. Caller or
+  returned-document mutations no longer change later builds. Trusted finite
+  construction, resolved component projections and pinned XSTS ingestion
+  retain their existing limits; no XML Schema support boundary changes.
+
+### Documentation
+
+- Clarify mutable schema/builder inputs, copied compiled components, explicit
+  resolver ownership, cooperative cancellation, numeric and pattern limits,
+  trusted diagnostic projections, and non-canonical serialization without
+  changing the v2 API or XML Schema support boundary.
+
+## 2.2.0 - 2026-12-22
+
 ### Changed
 
 - Run CI with this repository's own `scripts/check.sh` and standard tools
@@ -42,18 +59,6 @@ published major; main follows the v2 module.
     fails with "attribute wildcard is not a valid restriction of its base".
   - An extension whose union clause 5.3 makes not expressible, described
     above.
-- Copy restriction-facet namespace maps and annotation content when adding a
-  simple restriction, restoring the builder's owned-input snapshot. Caller or
-  returned-document mutations no longer change later builds. Trusted finite
-  construction, resolved component projections and pinned XSTS ingestion
-  retain their existing limits; no XML Schema support boundary changes.
-
-### Documentation
-
-- Clarify mutable schema/builder inputs, copied compiled components, explicit
-  resolver ownership, cooperative cancellation, numeric and pattern limits,
-  trusted diagnostic projections, and non-canonical serialization without
-  changing the v2 API or XML Schema support boundary.
 
 ## 2.1.0 - 2026-12-16
 
