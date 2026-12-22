@@ -28,7 +28,7 @@ published major; main follows the v2 module.
   the complex type or element.
 
   Schemas and instances these rules now accept:
-  - Extensions whose base wildcard is `##other` and whose own wildcard lists
+  - Extensions where one wildcard is `##other` and the other lists
     namespaces, which failed to compile before.
   - An undeclared attribute in the type's own namespace on a type whose base
     has `##other` in `urn:test` and that extends it with an attribute group
