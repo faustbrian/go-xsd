@@ -17,6 +17,31 @@ published major; main follows the v2 module.
 
 ### Fixed
 
+- Unite the attribute wildcards of a complex type extension by namespace, as
+  XSD 1.0 §3.10.6 cos-aw-union clauses 1 to 6 define, instead of joining their
+  namespace tokens. Extending a base whose wildcard is `##other` with a
+  wildcard that lists namespaces compiled to `##other` plus those tokens,
+  which failed with "##other must be the only wildcard namespace"; it now
+  gives `##other`, `##other` of no namespace or `##any`. A union that clause
+  5.3 makes not expressible, `##other` with a set that holds `##local` but
+  not the other wildcard's target namespace, is a schema error named after
+  the complex type or element.
+
+  Schemas and instances these rules now accept:
+  - Extensions where one wildcard is `##other` and the other lists
+    namespaces, which failed to compile before.
+  - An undeclared attribute in the type's own namespace on a type whose base
+    has `##other` in `urn:test` and that extends it with an attribute group
+    whose `##other` is declared in another namespace, such as `urn:imp`.
+    Clause 4 makes the union not(absent), where earlier releases kept
+    not(`urn:test`) and rejected that attribute.
+
+  Schemas these rules now reject:
+  - A restriction of such a type with `anyAttribute namespace="##other"`.
+    Its not(`urn:test`) is not a subset of the base's not(absent), so it
+    fails with "attribute wildcard is not a valid restriction of its base".
+  - An extension whose union clause 5.3 makes not expressible, described
+    above.
 - Copy restriction-facet namespace maps and annotation content when adding a
   simple restriction, restoring the builder's owned-input snapshot. Caller or
   returned-document mutations no longer change later builds. Trusted finite

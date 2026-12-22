@@ -364,6 +364,15 @@ func mustIntersectWildcards(t *testing.T, left, right *xsd.Wildcard) *xsd.Wildca
 	return got
 }
 
+func mustUnionWildcards(t *testing.T, left, right *xsd.Wildcard) *xsd.Wildcard {
+	t.Helper()
+	got, err := unionWildcards(left, right)
+	if err != nil {
+		t.Fatalf("unionWildcards() error = %v", err)
+	}
+	return got
+}
+
 func TestWildcardSetOperationsAndOverlap(t *testing.T) {
 	t.Parallel()
 
@@ -389,17 +398,17 @@ func TestWildcardSetOperationsAndOverlap(t *testing.T) {
 	if got := mustIntersectWildcards(t, skipAB, laxA); len(got.Namespaces) != 1 || got.ProcessContents != xsd.ProcessLax {
 		t.Fatalf("intersection = %#v", got)
 	}
-	if got := unionWildcards(strictAny, laxA); !wildcardHas(got, "##any") || got.ProcessContents != xsd.ProcessLax {
+	if got := mustUnionWildcards(t, strictAny, laxA); !wildcardHas(got, "##any") || got.ProcessContents != xsd.ProcessLax {
 		t.Fatalf("union(any, a) = %#v", got)
 	}
-	if got := unionWildcards(laxA, strictAny); !wildcardHas(got, "##any") || got.ProcessContents != xsd.ProcessLax {
+	if got := mustUnionWildcards(t, laxA, strictAny); !wildcardHas(got, "##any") || got.ProcessContents != xsd.ProcessLax {
 		t.Fatalf("union(a, any) = %#v", got)
 	}
 	if processContentsRank(xsd.ProcessStrict) != 3 || processContentsRank(xsd.ProcessLax) != 2 ||
 		processContentsRank(xsd.ProcessSkip) != 1 {
 		t.Fatal("processContentsRank() ordering is incorrect")
 	}
-	if got := unionWildcards(laxA, skipAB); len(got.Namespaces) != 2 || got.ProcessContents != xsd.ProcessSkip {
+	if got := mustUnionWildcards(t, laxA, skipAB); len(got.Namespaces) != 2 || got.ProcessContents != xsd.ProcessSkip {
 		t.Fatalf("union(a, ab) = %#v", got)
 	}
 
