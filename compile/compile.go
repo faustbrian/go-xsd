@@ -1342,10 +1342,11 @@ func (s *compileState) expandAnonymousComplexType(typeDefinition *xsd.ComplexTyp
 	case typeDefinition.AttributeWildcard == nil:
 		typeDefinition.AttributeWildcard = cloneWildcard(base.AttributeWildcard, s)
 	case base.AttributeWildcard != nil:
-		typeDefinition.AttributeWildcard = unionWildcards(
-			base.AttributeWildcard,
-			typeDefinition.AttributeWildcard,
-			s)
+		wildcard, err := unionWildcards(base.AttributeWildcard, typeDefinition.AttributeWildcard, s)
+		if err != nil {
+			return err
+		}
+		typeDefinition.AttributeWildcard = wildcard
 	}
 	return nil
 }
@@ -1481,10 +1482,11 @@ func (s *compileState) compileComplexType(
 	if typeDefinition.AttributeWildcard == nil {
 		typeDefinition.AttributeWildcard = cloneWildcard(base.AttributeWildcard, s)
 	} else if base.AttributeWildcard != nil {
-		typeDefinition.AttributeWildcard = unionWildcards(
-			base.AttributeWildcard,
-			typeDefinition.AttributeWildcard,
-			s)
+		wildcard, err := unionWildcards(base.AttributeWildcard, typeDefinition.AttributeWildcard, s)
+		if err != nil {
+			return wildcardIntersectionFailure("complex type", name, err)
+		}
+		typeDefinition.AttributeWildcard = wildcard
 	}
 	s.complexTypes[name] = typeDefinition
 	colors[name] = 2
@@ -1572,7 +1574,11 @@ func (s *compileState) applySimpleContentDerivation(
 	if derived.AttributeWildcard == nil {
 		derived.AttributeWildcard = cloneWildcard(base.AttributeWildcard, s)
 	} else if base.AttributeWildcard != nil {
-		derived.AttributeWildcard = unionWildcards(base.AttributeWildcard, derived.AttributeWildcard, s)
+		wildcard, err := unionWildcards(base.AttributeWildcard, derived.AttributeWildcard, s)
+		if err != nil {
+			return err
+		}
+		derived.AttributeWildcard = wildcard
 	}
 	return nil
 }
@@ -2222,16 +2228,67 @@ func (constraint namespaceConstraint) subsetOf(super namespaceConstraint) bool {
 	return true
 }
 
+// union applies XSD 1.0 §3.10.6 Attribute Wildcard Union (cos-aw-union). It
+// reports false for clause 5.3, a negated namespace name and a set that holds
+// absent but not that name, whose union is not expressible.
+func (constraint namespaceConstraint) union(other namespaceConstraint) (namespaceConstraint, bool) {
+	switch {
+	case constraint.sameValue(other):
+		return constraint, true
+	case constraint.any || other.any:
+		return namespaceConstraint{any: true}, true
+	case constraint.negated && other.negated:
+		// Clause 4: two different negations union to not(absent).
+		return namespaceConstraint{negated: true}, true
+	case constraint.negated || other.negated:
+		negation, set := constraint, other
+		if other.negated {
+			negation, set = other, constraint
+		}
+		absent := slices.Contains(set.members, "")
+		if negation.negation == "" {
+			// Clause 6: not(absent) widens to any when the set holds absent.
+			if absent {
+				return namespaceConstraint{any: true}, true
+			}
+			return negation, true
+		}
+		negated := slices.Contains(set.members, negation.negation)
+		switch {
+		case negated && absent:
+			return namespaceConstraint{any: true}, true // Clause 5.1.
+		case negated:
+			return namespaceConstraint{negated: true}, true // Clause 5.2: not(absent).
+		case absent:
+			return namespaceConstraint{}, false // Clause 5.3.
+		}
+		return negation, true // Clause 5.4.
+	}
+	// Clause 3: the union of two sets.
+	members := slices.Clone(constraint.members)
+	for _, member := range other.members {
+		members = appendMember(members, member)
+	}
+	return namespaceConstraint{members: members}, true
+}
+
 // errWildcardNotExpressible reports cos-aw-intersect clause 5, which XSD 1.0
 // src-ct.4 (§3.4.3) and src-attribute_group.2 (§3.6.3) make a schema error.
 // Callers name the owning component with wildcardIntersectionFailure.
 var errWildcardNotExpressible = errors.New("attribute wildcard intersection is not expressible")
 
+// errWildcardUnionNotExpressible reports cos-aw-union clause 5.3, which XSD
+// 1.0 §3.4.2 makes a schema error for the complete wildcard of an extension.
+var errWildcardUnionNotExpressible = errors.New("attribute wildcard union is not expressible")
+
 // wildcardIntersectionFailure names the component whose attribute wildcards
-// do not intersect, in invalidComponent's format, and passes other errors on.
+// do not intersect or unite, in invalidComponent's format, and passes other
+// errors on.
 func wildcardIntersectionFailure(kind string, name xsd.QName, err error) error {
-	if errors.Is(err, errWildcardNotExpressible) {
-		return invalidComponent(kind, name, errWildcardNotExpressible.Error())
+	for _, notExpressible := range []error{errWildcardNotExpressible, errWildcardUnionNotExpressible} {
+		if errors.Is(err, notExpressible) {
+			return invalidComponent(kind, name, notExpressible.Error())
+		}
 	}
 	return err
 }
@@ -2273,51 +2330,19 @@ func intersectWildcards(left, right *xsd.Wildcard, owner ...*compileState) (*xsd
 	return result, nil
 }
 
-func unionWildcards(left, right *xsd.Wildcard, owner ...*compileState) *xsd.Wildcard {
+// unionWildcards returns the complete wildcard of an extension, whose base
+// wildcard is passed as left. processContents is the weaker of the two, as in
+// earlier releases.
+func unionWildcards(left, right *xsd.Wildcard, owner ...*compileState) (*xsd.Wildcard, error) {
 	if err := compileOwnerError(owner); err != nil {
-		return nil
+		return nil, err
 	}
 
-	if wildcardHas(left, "##any", owner...) {
-		return &xsd.Wildcard{
-			Namespaces:      []string{"##any"},
-			ProcessContents: weakerProcessContents(left.ProcessContents, right.ProcessContents),
-		}
+	constraint, ok := wildcardConstraint(left).union(wildcardConstraint(right))
+	if !ok {
+		return nil, errWildcardUnionNotExpressible
 	}
-	if wildcardHas(right, "##any", owner...) {
-		return &xsd.Wildcard{
-			Namespaces:      []string{"##any"},
-			ProcessContents: weakerProcessContents(left.ProcessContents, right.ProcessContents),
-		}
-	}
-	namespaces := append([]string(nil), left.Namespaces...)
-	seen := make(map[string]struct{}, len(namespaces))
-	for _, namespace := range namespaces {
-		if err := compileOwnerError(owner); err != nil {
-			return nil
-		}
-		seen[namespace] = struct{}{}
-	}
-	for _, namespace := range right.Namespaces {
-		if err := compileOwnerError(owner); err != nil {
-			return nil
-		}
-		if _, ok := seen[namespace]; !ok {
-			namespaces = append(namespaces, namespace)
-			seen[namespace] = struct{}{}
-		}
-	}
-	// An ##other token keeps the target namespace of the operand that
-	// declared it. Union semantics for negations are not yet modelled.
-	targetNamespace := left.TargetNamespace
-	if !wildcardHas(left, "##other", owner...) && wildcardHas(right, "##other", owner...) {
-		targetNamespace = right.TargetNamespace
-	}
-	return &xsd.Wildcard{
-		Namespaces:      namespaces,
-		ProcessContents: weakerProcessContents(left.ProcessContents, right.ProcessContents),
-		TargetNamespace: targetNamespace,
-	}
+	return constraint.wildcard(left.TargetNamespace, weakerProcessContents(left.ProcessContents, right.ProcessContents)), nil
 }
 
 func wildcardHas(wildcard *xsd.Wildcard, namespace string, owner ...*compileState) bool {

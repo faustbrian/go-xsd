@@ -17,6 +17,15 @@ published major; main follows the v2 module.
 
 ### Fixed
 
+- Unite the attribute wildcards of a complex type extension by namespace, as
+  XSD 1.0 §3.10.6 cos-aw-union clauses 1 to 6 define, instead of joining their
+  namespace tokens. Extending a base whose wildcard is `##other` with a
+  wildcard that lists namespaces compiled to `##other` plus those tokens,
+  which failed with "##other must be the only wildcard namespace"; it now
+  gives `##other`, `##other` of no namespace or `##any`. A union that clause
+  5.3 makes not expressible, `##other` with a set that holds `##local` but
+  not the other wildcard's target namespace, is a schema error named after
+  the complex type or element.
 - Copy restriction-facet namespace maps and annotation content when adding a
   simple restriction, restoring the builder's owned-input snapshot. Caller or
   returned-document mutations no longer change later builds. Trusted finite
